@@ -1179,11 +1179,69 @@ function viewFood(){
 /* ------------------------------ generator --------------------------- */
 var G={protein:"Any",method:"Any",time:"Any",texture:"Any",notes:""};
 
+var lastDiag=null;
 function askClaude(prompt){
   if(!endpoint) return Promise.reject(new Error("no household sheet connected"));
   return callServer({action:"ai",prompt:prompt}).then(function(r){
-    return String(r.text||"").replace(/```json/gi,"").replace(/```/g,"").trim();
+    lastDiag={stop:r.stop||"",inTok:r.inTok||0,outTok:r.outTok||0,thinking:!!r.thinking};
+    var txt=String(r.text||"").replace(/```json/gi,"").replace(/```/g,"").trim();
+    if(!txt){
+      throw new Error(r.thinking
+        ? "the reply came back empty — the model spent its whole budget thinking"
+        : "the reply came back empty");
+    }
+    return txt;
   });
+}
+
+/* A reply that got cut off still cost money. Keep whatever finished. */
+function parseObjects(txt){
+  var s=txt.indexOf("[");
+  if(s<0) throw new Error("no JSON array in the reply");
+  var e=txt.lastIndexOf("]");
+  if(e>s){
+    try{ var whole=JSON.parse(txt.slice(s,e+1)); if(whole.length) return whole; }catch(err){}
+  }
+  var out=[],depth=0,objStart=-1,inStr=false,escp=false;
+  for(var i=s+1;i<txt.length;i++){
+    var c=txt.charAt(i);
+    if(inStr){ if(escp) escp=false; else if(c==="\\") escp=true; else if(c==='"') inStr=false; continue; }
+    if(c==='"'){ inStr=true; continue; }
+    if(c==="{"){ if(depth===0) objStart=i; depth++; }
+    else if(c==="}"){ depth--; if(depth===0&&objStart>=0){ out.push(txt.slice(objStart,i+1)); objStart=-1; } }
+  }
+  if(!out.length) throw new Error("cut off before a single dinner finished");
+  return JSON.parse("["+out.join(",")+"]");
+}
+
+function parseStrings(txt){
+  var s=txt.indexOf("[");
+  if(s<0) throw new Error("no JSON array in the reply");
+  var e=txt.lastIndexOf("]");
+  if(e>s){
+    try{ var whole=JSON.parse(txt.slice(s,e+1)); if(whole.length) return whole; }catch(err){}
+  }
+  var out=[],cur=null,escp=false;
+  for(var i=s+1;i<txt.length;i++){
+    var c=txt.charAt(i);
+    if(cur!==null){
+      if(escp){ cur+=c; escp=false; }
+      else if(c==="\\"){ cur+=c; escp=true; }
+      else if(c==='"'){ out.push(JSON.parse('"'+cur+'"')); cur=null; }
+      else cur+=c;
+    } else if(c==='"'){ cur=""; }
+  }
+  if(!out.length) throw new Error("cut off before a single step finished");
+  return out;
+}
+
+function diagLine(){
+  if(!lastDiag) return "";
+  var bits=[];
+  if(lastDiag.stop==="max_tokens") bits.push("the reply hit the length cap");
+  if(lastDiag.thinking) bits.push("thinking couldn't be switched off, so it ate the budget");
+  if(lastDiag.outTok) bits.push(lastDiag.outTok+" tokens out");
+  return bits.length? " ("+bits.join("; ")+")" : "";
 }
 
 function generate(){
@@ -1205,7 +1263,7 @@ function generate(){
 "\nDo not repeat or lightly rename any of these: "+existing;
 
   askClaude(prompt).then(function(clean){
-    var arr=JSON.parse(clean.slice(clean.indexOf("["),clean.lastIndexOf("]")+1));
+    var arr=parseObjects(clean);
     var fresh=arr.filter(function(m){return m&&m.name&&m.ingredients&&m.ingredients.length;})
       .map(function(m){
         return {id:uid(),name:String(m.name),
@@ -1219,12 +1277,14 @@ function generate(){
               aisle:AISLES.indexOf(i.aisle)>=0? i.aisle:"Pantry"};
           })};
       });
-    if(!fresh.length) throw new Error("empty");
+    if(!fresh.length) throw new Error("nothing usable in the reply");
     fresh.forEach(function(f){ S.custom[f.id]=f; });
-    U.busy=false; U.filter="New"; U.q=""; touch();
+    U.busy=false; U.filter="New"; U.q="";
+    U.err= fresh.length<2? "Only one dinner survived that reply — tap generate again for another." : "";
+    touch();
   }).catch(function(e){
     U.busy=false;
-    U.err= endpoint? "That batch didn't come back clean. Tap generate again — it usually works on the second try."
+    U.err= endpoint? ("Couldn't use that batch: "+e.message+diagLine()+". Nothing was added.")
       : "Connect a household sheet first (down in Sharing). The generator runs through it.";
     paint();
   });
@@ -1240,14 +1300,14 @@ function writeSteps(meal){
     "one piece of technique that decides whether the dish works. The final step must say how to serve or cut a "+
     "toddler's portion safely.";
   askClaude(prompt).then(function(clean){
-    var arr=JSON.parse(clean.slice(clean.indexOf("["),clean.lastIndexOf("]")+1));
+    var arr=parseStrings(clean);
     var steps=arr.filter(function(s){return typeof s==="string"&&s.trim();}).map(String);
     if(!steps.length) throw new Error("empty");
     S.steps[meal.id]={s:steps,at:now()};
     U.busy=false; touch();
   }).catch(function(e){
     U.busy=false;
-    U.err= endpoint? "Couldn't write those steps. Try once more."
+    U.err= endpoint? ("Couldn't write those steps: "+e.message+diagLine()+".")
       : "Connect a household sheet first (down in Sharing). The generator runs through it.";
     paint();
   });
