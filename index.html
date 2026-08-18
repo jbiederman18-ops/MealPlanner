@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2C5346" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Weeknight" />
+<title>Weeknight</title>
+<link rel="manifest" href="data:application/json,%7B%22name%22%3A%22Weeknight%22%2C%22short_name%22%3A%22Weeknight%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23EFF2EA%22%2C%22theme_color%22%3A%22%232C5346%22%2C%22start_url%22%3A%22.%22%7D" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --paper:#EFF2EA; --card:#FBFCF8; --ink:#16211C; --soft:#5A695F;
+  --spruce:#2C5346; --spruce-dk:#1D3A30; --turmeric:#E0A22B; --clay:#B04A31;
+  --rule:rgba(22,33,28,.13);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);min-height:100vh;
+  font-family:'Instrument Sans',ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+input,select,textarea{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2.5px solid var(--turmeric);outline-offset:2px}
+.shell{max-width:560px;margin:0 auto;padding:0 16px 112px}
+.hide{display:none !important}
+
+/* masthead */
+.top{position:sticky;top:0;z-index:20;background:var(--spruce);margin:0 -16px 14px;padding:13px 18px 11px;
+  border-bottom:2px solid var(--spruce-dk);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  padding-top:calc(13px + env(safe-area-inset-top))}
+.word{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:22px;letter-spacing:-.02em;color:#F6F8F2;line-height:1}
+.sub{font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:rgba(246,248,242,.8);margin-top:5px}
+.sync{flex:0 0 auto;text-align:right;font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:#F6F8F2;background:rgba(9,20,15,.28);padding:6px 8px;
+  border:1px solid rgba(246,248,242,.5);border-radius:2px;line-height:1.4}
+.sync[data-s="error"]{color:#FBDDD3;border-color:#E08D74}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--turmeric);margin-right:5px;vertical-align:middle}
+.sync[data-s="syncing"] .dot{background:#9EC7B4}
+.sync[data-s="off"] .dot{background:#B6BFB8}
+
+.warn{background:rgba(176,74,49,.09);border:1px solid rgba(176,74,49,.4);border-radius:3px;
+  padding:10px 12px;font-size:12.5px;line-height:1.45;color:#7C3020;margin-bottom:12px}
+.warn a{color:#7C3020}
+.warn button{display:block;margin-top:6px;font-family:'DM Mono',monospace;font-size:10.5px;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--clay);text-decoration:underline;min-height:28px}
+
+/* section label */
+.lab{font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--soft);
+  display:flex;align-items:center;gap:10px;margin:22px 0 10px}
+.lab::after{content:'';flex:1;height:1px;background:var(--rule)}
+
+/* day strip */
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 6px;margin:0 -16px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.day{flex:0 0 100px;min-height:76px;background:var(--card);border:1.5px solid var(--rule);border-radius:3px;
+  padding:8px 9px;text-align:left;transition:background .14s,border-color .14s}
+.day-n{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.day-m{font-size:12px;line-height:1.25;margin-top:5px;font-weight:500;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.day-e{font-size:12px;margin-top:5px;color:rgba(90,105,95,.6)}
+.day[data-on="1"]{background:var(--spruce);border-color:var(--spruce)}
+.day[data-on="1"] .day-n{color:var(--turmeric)}
+.day[data-on="1"] .day-m,.day[data-on="1"] .day-e{color:#F1F4EC}
+.day[data-today="1"] .day-n::after{content:' •';color:var(--turmeric)}
+
+/* ticket card */
+.ticket{position:relative;display:grid;grid-template-columns:64px 1fr;background:var(--card);
+  border:1.5px solid var(--rule);border-radius:3px;margin-bottom:14px}
+.stub{border-right:1.5px dashed var(--rule);padding:12px 4px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;position:relative}
+.stub::before,.stub::after{content:'';position:absolute;right:-6px;width:11px;height:11px;
+  border-radius:50%;background:var(--paper);border:1.5px solid var(--rule)}
+.stub::before{top:-7px}
+.stub::after{bottom:-7px}
+.oz{font-family:'DM Mono',monospace;font-weight:500;font-size:23px;line-height:1;color:var(--spruce)}
+.ozl{font-family:'DM Mono',monospace;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin-top:4px;text-align:center}
+.body{padding:12px 13px 11px;min-width:0}
+.name{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:16.5px;letter-spacing:-.01em;line-height:1.15}
+.blurb{font-size:13px;color:var(--soft);line-height:1.4;margin:5px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.tag{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+  border:1px solid var(--rule);border-radius:2px;padding:3px 6px;color:var(--soft)}
+.tag[data-new="1"]{border-color:var(--turmeric);color:#8A6212;background:rgba(224,162,43,.14)}
+.row{display:flex;align-items:center;gap:8px;margin-top:11px}
+.flash{margin:8px 0 0;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.06em;
+  text-transform:uppercase;color:#7A5610;background:rgba(224,162,43,.16);
+  border-left:2.5px solid var(--turmeric);padding:6px 8px;line-height:1.4}
+.put{flex:1;min-height:44px;background:var(--spruce);color:#F6F8F2;border-radius:3px;font-weight:600;font-size:14px;transition:background .14s}
+.put[data-set="1"]{background:var(--turmeric);color:#2A1F04}
+.ghost{min-height:44px;padding:0 12px;border:1.5px solid var(--rule);border-radius:3px;font-size:13px;color:var(--soft);background:var(--card)}
+.ing{border-top:1px solid var(--rule);margin-top:11px;padding-top:9px}
+.ing-r{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:3px 0;color:var(--soft)}
+.ing-q{font-family:'DM Mono',monospace;font-size:12px;white-space:nowrap}
+
+/* protein header */
+.pgroup{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:15px;letter-spacing:.02em;
+  color:var(--spruce);margin:24px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--spruce);
+  display:flex;justify-content:space-between;align-items:baseline}
+.pgroup span{font-family:'DM Mono',monospace;font-size:11px;font-weight:400;color:var(--soft)}
+/* controls */
+.find{display:flex;gap:8px;margin-bottom:10px}
+.input{flex:1;min-height:46px;background:var(--card);border:1.5px solid var(--rule);border-radius:3px;padding:0 12px;font-size:16px}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:0 16px 10px;margin:0 -16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-height:36px;padding:0 13px;border:1.5px solid var(--rule);border-radius:100px;
+  font-size:13px;color:var(--soft);white-space:nowrap;background:var(--card)}
+.chip[data-on="1"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+
+/* generator */
+.gen{background:var(--card);border:1.5px solid var(--rule);border-radius:3px;padding:14px;margin-top:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.fl{font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);display:block;margin-bottom:4px}
+.sel{width:100%;min-height:44px;background:var(--paper);border:1.5px solid var(--rule);border-radius:3px;padding:0 8px;font-size:15px}
+.ta{width:100%;background:var(--paper);border:1.5px solid var(--rule);border-radius:3px;padding:9px;font-size:15px;
+  resize:vertical;min-height:62px;font-family:inherit}
+.go{width:100%;min-height:50px;margin-top:11px;background:var(--ink);color:var(--paper);border-radius:3px;
+  font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;letter-spacing:.01em}
+.go:disabled{opacity:.55;cursor:progress}
+.err{margin-top:10px;font-size:13px;color:var(--clay);border-left:2.5px solid var(--clay);padding-left:9px;line-height:1.4}
+
+/* cook */
+.pick{width:100%;display:flex;align-items:center;gap:12px;min-height:58px;padding:9px 12px;text-align:left;
+  background:var(--card);border:1.5px solid var(--rule);border-radius:3px;margin-bottom:8px}
+.pick-d{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--turmeric);flex:0 0 34px}
+.pick-n{flex:1;font-weight:500;font-size:15px;line-height:1.25}
+.pick-t{font-family:'DM Mono',monospace;font-size:11px;color:var(--soft);flex:0 0 auto}
+.cookhead{background:var(--spruce);color:#F1F4EC;border-radius:3px;padding:15px 16px;margin-bottom:14px}
+.cookhead .name{color:#F6F8F2;font-size:20px}
+.cookmeta{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.06em;color:rgba(241,244,236,.75);margin-top:7px}
+.step{width:100%;display:grid;grid-template-columns:30px 1fr;gap:12px;text-align:left;padding:15px 4px;
+  border-bottom:1px solid var(--rule);align-items:start}
+.step-n{font-family:'DM Mono',monospace;font-size:15px;color:var(--turmeric);line-height:1.5;padding-top:1px}
+.step-t{font-size:17px;line-height:1.5}
+.step[data-done="1"] .step-t{color:rgba(90,105,95,.5)}
+.step[data-done="1"] .step-n{color:var(--soft)}
+.step[data-done="1"] .step-n::after{content:' ✓'}
+.prog{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);
+  display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0 4px}
+
+/* shopping list */
+.aisle{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:13px;letter-spacing:.03em;
+  text-transform:uppercase;color:var(--spruce);margin:18px 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.cnt{font-family:'DM Mono',monospace;font-size:11px;color:var(--soft);text-transform:none;letter-spacing:0}
+.item{width:100%;display:flex;align-items:center;gap:11px;min-height:50px;padding:5px 2px;text-align:left;
+  border-bottom:1px solid var(--rule);background:none}
+.box{flex:0 0 23px;height:23px;border:2px solid var(--spruce);border-radius:2px;display:flex;
+  align-items:center;justify-content:center;color:var(--card);font-size:14px;font-weight:700;transition:background .12s}
+.item[data-done="1"] .box{background:var(--spruce)}
+.it-n{flex:1;font-size:15px;line-height:1.25}
+.it-q{font-family:'DM Mono',monospace;font-size:13px;color:var(--soft);white-space:nowrap}
+.item[data-done="1"] .it-n{color:rgba(90,105,95,.55);text-decoration:line-through;text-decoration-thickness:1.5px}
+.item[data-done="1"] .it-q{color:rgba(90,105,95,.4)}
+
+/* nutrition */
+.sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;background:var(--card);
+  border:1.5px solid var(--rule);border-radius:3px;padding:14px}
+.big{font-family:'DM Mono',monospace;font-weight:500;font-size:22px;line-height:1;color:var(--spruce)}
+.nrow{background:var(--card);border:1.5px solid var(--rule);border-radius:3px;padding:12px 13px;margin-bottom:9px}
+.nhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.macro{display:flex;gap:14px;margin-top:9px;padding-top:9px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.mv{font-family:'DM Mono',monospace;font-size:13px}
+.ml{font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.note{font-size:12.5px;color:var(--soft);line-height:1.5;margin-top:14px;border-left:2.5px solid var(--rule);padding-left:10px}
+
+/* empty */
+.empty{background:var(--card);border:1.5px dashed var(--rule);border-radius:3px;padding:22px 16px;text-align:center}
+.empty-t{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px}
+.empty-b{font-size:13.5px;color:var(--soft);margin-top:5px;line-height:1.45}
+
+/* tab bar */
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;background:var(--card);
+  border-top:1.5px solid var(--rule);padding-bottom:env(safe-area-inset-bottom)}
+.tab{flex:1;min-height:58px;display:flex;align-items:center;justify-content:center;gap:5px;
+  font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);
+  border-top:3px solid transparent;margin-top:-1.5px}
+.tab[data-on="1"]{color:var(--spruce);border-top-color:var(--turmeric);font-weight:500}
+.badge{font-family:'DM Mono',monospace;font-size:9px;background:var(--spruce);color:var(--card);
+  border-radius:100px;padding:1px 5px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div>
+      <div class="word">Weeknight</div>
+      <div class="sub" id="sub">Household plan</div>
+    </div>
+    <button class="sync" id="sync" data-s="syncing"><span class="dot"></span><span id="syncTxt">Syncing</span></button>
+  </header>
+  <div id="warn" class="warn hide"></div>
+  <main id="view"></main>
+</div>
+<nav class="tabs" id="tabs"></nav>
+<script>
+/* ------------------------------------------------------------------ */
+/*  Weeknight — 50 gluten-free, toddler-friendly dinners.              */
+/*  Quantities serve 4. Nutrition is per serving, estimated.           */
+/* ------------------------------------------------------------------ */
+var AISLE={P:"Produce",M:"Meat & Seafood",D:"Dairy & Eggs",B:"Bakery",F:"Frozen",N:"Pantry"};
+function M(id,name,protein,blurb,prep,oz,cal,p,c,f,tags,ings,steps){
+  return {id:id,name:name,protein:protein,blurb:blurb,prepMin:prep,servings:4,ozPerServing:oz,
+    calPerServing:cal,p:p,c:c,f:f,tags:tags,steps:steps,
+    ingredients:ings.map(function(x){return {item:x[0],qty:x[1],unit:x[2],aisle:AISLE[x[3]]};})};
+}
+
+var SEED=[
+/* ============================ CHICKEN (12) ============================ */
+M("sheetpan-chicken","Sheet-pan chicken & sweet potato","Chicken","Everything roasts on one tray. Soft edges toddlers can gum.",45,11,520,34,44,22,["Sheet pan","Reheats well"],
+[["Chicken thighs, boneless",1.5,"lb","M"],["Sweet potatoes",2,"each","P"],["Broccoli crowns",1,"bunch","P"],["Olive oil",3,"tbsp","N"],["Smoked paprika",1,"tsp","N"],["Garlic",3,"clove","P"],["Kosher salt",1,"tsp","N"]],
+["Heat the oven to 425°F and line a sheet pan with foil.",
+"Peel the sweet potatoes and cut into 1-inch cubes. Cut the broccoli into small florets.",
+"Toss the potatoes with 1 tbsp oil and a big pinch of salt. Roast them alone for 15 minutes — they need the head start.",
+"Toss the chicken with the rest of the oil, the paprika, minced garlic, and the rest of the salt.",
+"Push the potatoes to one side. Add the chicken and broccoli in a single layer and roast 20–22 minutes, until the thickest thigh reads 175°F.",
+"Rest 5 minutes, then slice across the grain into thin strips. Spread the toddler's portion on a cool plate for a minute first."]),
+
+M("chicken-rice-skillet","Creamy chicken & rice skillet","Chicken","Rice cooks in the pan with the chicken. Nothing to drain.",35,12,520,32,54,18,["One pot","Reheats well"],
+[["Chicken breast",1.25,"lb","M"],["White rice",1.5,"cup","N"],["Chicken broth (GF)",3,"cup","N"],["Carrots",3,"each","P"],["Heavy cream",0.5,"cup","D"],["Parmesan, grated",0.5,"cup","D"],["Garlic",2,"clove","P"]],
+["Cut the chicken into ¾-inch pieces and season with ½ tsp salt.",
+"Sear it in a little oil over medium-high, 4–5 minutes, then move it to a plate.",
+"Add the sliced carrots and minced garlic to the same pan and cook 2 minutes.",
+"Stir in the dry rice to toast for 30 seconds, pour in the broth, cover, and cook on low 16–18 minutes.",
+"Return the chicken and stir in the cream and parmesan for 2–3 minutes until glossy.",
+"Rest off the heat 5 minutes — it thickens as it sits, so don't judge the texture right away."]),
+
+M("coconut-curry","Mild coconut chicken curry","Chicken","No heat, just sweet coconut. Serve over jasmine rice.",35,12,620,30,58,29,["One pot","Mild"],
+[["Chicken thighs, boneless",1.25,"lb","M"],["Coconut milk",1,"can","N"],["Jasmine rice",1.5,"cup","N"],["Mild curry powder",1,"tbsp","N"],["Sweet potatoes",1,"each","P"],["Frozen peas",1,"cup","F"],["Ginger, fresh",1,"each","P"]],
+["Start the rice: 1½ cups jasmine to 2¼ cups water, covered, 15 minutes, then rest.",
+"Cube the chicken. Peel and cube the sweet potato small — ½ inch, so it cooks through in the sauce.",
+"Brown the chicken in a little oil 4 minutes. Add 1 tbsp grated ginger and the curry powder and stir 30 seconds until fragrant.",
+"Pour in the coconut milk, add the sweet potato, ½ cup water, and ¾ tsp salt. Simmer covered 15 minutes.",
+"Add the peas and cook 3 minutes uncovered until the sauce coats a spoon.",
+"A toddler portion can be mostly rice with sauce spooned over — the flavor lands without the pieces."]),
+
+M("chicken-tenders","Chicken tenders & potato wedges","Chicken","Cornmeal crust bakes crisp. Cut lengthwise for small hands.",35,11,530,35,48,21,["Hand food","Toddler favorite"],
+[["Chicken tenders",1.5,"lb","M"],["Russet potatoes",2,"lb","P"],["Cornmeal",0.75,"cup","N"],["GF breadcrumbs",0.5,"cup","B"],["Eggs",2,"each","D"],["Olive oil",3,"tbsp","N"],["Garlic powder",1,"tsp","N"]],
+["Heat the oven to 425°F with two sheet pans inside.",
+"Cut the potatoes into wedges, toss with 2 tbsp oil and 1 tsp salt, and spread on one hot pan. Roast 25–30 minutes, flipping once.",
+"Beat the eggs. In a shallow dish mix the cornmeal, breadcrumbs, garlic powder, and 1 tsp salt.",
+"Dip each tender in egg, press firmly into the coating on both sides, and lay on the second oiled pan. Drizzle with the last oil.",
+"Bake 18–20 minutes until the coating is crisp and the chicken reads 165°F.",
+"Slice lengthwise into thin strips for the toddler — long and thin is easier to manage than nuggets."]),
+
+M("fried-rice","Egg fried rice with chicken","Chicken","Best with day-old rice. Use GF tamari, not soy sauce.",20,11,470,26,58,14,["20 min","Uses leftovers"],
+[["Cooked white rice",4,"cup","N"],["Chicken breast",0.75,"lb","M"],["Eggs",3,"each","D"],["Frozen peas & carrots",2,"cup","F"],["GF tamari",3,"tbsp","N"],["Sesame oil",1,"tbsp","N"],["Scallions",1,"bunch","P"]],
+["Cut and measure everything before the heat goes on. This takes 8 minutes and gives you no time to chop.",
+"Cube the chicken small and cook in the sesame oil over high heat 4 minutes. Move it to a plate.",
+"Scramble the eggs in the same pan about a minute, breaking them into pieces. Move them to the plate.",
+"Add the rice, press it flat, and leave it alone 2 minutes so the bottom crisps. Then toss.",
+"Add the peas and carrots, the tamari, and the chicken and egg back in. Toss 2 minutes.",
+"Scallions off the heat. Let the toddler's bowl sit a full 5 minutes — fried rice holds heat far longer than it looks."]),
+
+M("honey-drumsticks","Honey-garlic drumsticks & carrots","Chicken","Meat falls off the bone. Pull it off before it hits the plate.",45,11,540,33,42,25,["Oven bake","Toddler favorite"],
+[["Chicken drumsticks",3,"lb","M"],["Honey",3,"tbsp","N"],["GF tamari",2,"tbsp","N"],["Garlic",4,"clove","P"],["Carrots",6,"each","P"],["Olive oil",2,"tbsp","N"],["White rice",1.5,"cup","N"]],
+["Heat the oven to 400°F and line a pan with foil — the glaze burns onto bare metal.",
+"Whisk the honey, tamari, and minced garlic. Pat the drumsticks dry and roll them in it.",
+"Cut the carrots into sticks, toss with the oil and ½ tsp salt, and scatter them around the chicken.",
+"Roast 40–45 minutes, spooning the pan juices over twice. They're done at 175°F, and drumsticks are forgiving past that.",
+"Cook the rice while they roast: 1½ cups to 3 cups water, covered, 18 minutes.",
+"Pull the meat off the bone for the toddler and check for cartilage and the thin needle bone near the base."]),
+
+M("chicken-parm","GF chicken parmesan","Chicken","Breaded, sauced, cheesed. Nobody notices it's gluten-free.",40,12,610,42,46,27,["Oven bake","Toddler favorite"],
+[["Chicken breast",1.5,"lb","M"],["GF breadcrumbs",1,"cup","B"],["Eggs",2,"each","D"],["Marinara sauce (GF)",1,"can","N"],["Mozzarella, shredded",1.5,"cup","D"],["Parmesan, grated",0.5,"cup","D"],["GF penne",8,"oz","N"],["Olive oil",3,"tbsp","N"]],
+["Heat the oven to 425°F. Slice each breast in half horizontally so you have thin cutlets — thick ones dry out before the crust colors.",
+"Beat the eggs. Mix the breadcrumbs with the parmesan and 1 tsp salt.",
+"Dip each cutlet in egg, press into the crumbs, and lay on an oiled sheet pan. Drizzle the rest of the oil over the tops.",
+"Bake 15 minutes, then spoon marinara over each and top with mozzarella. Back in for 8 minutes until bubbling.",
+"Boil the penne one minute short of the package time and toss with the rest of the sauce.",
+"Cut the toddler's cutlet into strips, not cubes — the crust stays on better."]),
+
+M("chicken-broccoli-bake","Chicken, rice & broccoli bake","Chicken","Assemble ahead, bake at dinnertime. Feeds you twice.",55,13,540,34,52,20,["Bakes ahead","Reheats well"],
+[["Chicken breast",1.25,"lb","M"],["White rice",1.5,"cup","N"],["Chicken broth (GF)",3,"cup","N"],["Broccoli crowns",1,"bunch","P"],["Sharp cheddar, shredded",1.5,"cup","D"],["Milk",1,"cup","D"],["Cornstarch",2,"tbsp","N"],["Garlic powder",1,"tsp","N"]],
+["Heat the oven to 375°F and butter a 9x13.",
+"Simmer the rice in the broth, covered, 15 minutes. It should still be slightly underdone — it finishes in the oven.",
+"Cube the chicken small and cook in a skillet 5 minutes until just done. Chop the broccoli into small florets.",
+"Whisk the cornstarch into the cold milk, bring to a simmer 2 minutes until thick, then stir in 1 cup of the cheese off the heat.",
+"Fold everything together with the garlic powder and 1 tsp salt, spread in the dish, top with the last cheese, and bake 25 minutes.",
+"Let it sit 10 minutes. Scoop the toddler's from the middle, where it's coolest, and check the broccoli is soft enough to squash."]),
+
+M("lemon-chicken-potatoes","Lemon chicken & baby potatoes","Chicken","One pan, crisp skin, potatoes cooked in the drippings.",50,12,570,35,41,28,["Sheet pan","Reheats well"],
+[["Chicken thighs, bone-in",2,"lb","M"],["Baby potatoes",1.5,"lb","P"],["Lemon",2,"each","P"],["Garlic",4,"clove","P"],["Olive oil",3,"tbsp","N"],["Dried oregano",1,"tsp","N"],["Green beans",1,"lb","P"]],
+["Heat the oven to 425°F.",
+"Halve the potatoes and toss with 2 tbsp oil, the smashed garlic, oregano, and 1 tsp salt. Spread on a sheet pan.",
+"Pat the chicken skin very dry — this is the whole difference between crisp and rubbery. Rub with the last oil and salt, and nestle skin-side up among the potatoes.",
+"Roast 35–40 minutes until the skin is deep gold and the thighs read 175°F.",
+"Steam the green beans 5 minutes. Squeeze the lemon over the pan the moment it comes out.",
+"For the toddler, pull meat off the bone, skip the skin, and rinse the lemon off a potato — the sour note is usually the dealbreaker."]),
+
+M("chicken-taco-bowls","Shredded chicken taco bowls","Chicken","Build-your-own. Let the toddler pick two toppings.",30,12,560,34,54,22,["30 min","Build-your-own"],
+[["Chicken breast",1.25,"lb","M"],["Corn tortillas",8,"each","B"],["Black beans",1,"can","N"],["White rice",1,"cup","N"],["Cheddar, shredded",1,"cup","D"],["Roma tomatoes",2,"each","P"],["Cumin",1.5,"tsp","N"],["Sour cream",0.5,"cup","D"]],
+["Start the rice: 1 cup to 2 cups water, covered, 18 minutes.",
+"Simmer the chicken in a covered pan with ½ cup water, the cumin, and ¾ tsp salt for 15 minutes, then shred it with two forks right in the pan so it soaks the liquid back up.",
+"Warm the drained beans. Warm the tortillas 30 seconds a side and cut a few into strips.",
+"Dice the tomatoes. Put the cheese and sour cream on the table in their containers.",
+"Build your bowls.",
+"Keep the toddler's plate deconstructed — chicken here, rice there, cheese and tortilla strips in their own spots. Mixed bowls get rejected on sight."]),
+
+M("chicken-alfredo","GF fettuccine alfredo with chicken","Chicken","Cream and parmesan only. No flour, no lumps.",30,12,680,38,58,33,["30 min","Toddler favorite"],
+[["Chicken breast",1,"lb","M"],["GF fettuccine",12,"oz","N"],["Heavy cream",1,"cup","D"],["Parmesan, grated",1.25,"cup","D"],["Butter",3,"tbsp","D"],["Garlic",2,"clove","P"],["Frozen peas",1,"cup","F"]],
+["Put the pasta water on and salt it well.",
+"Cut the chicken into strips, season, and cook in the butter over medium-high 5 minutes. Move to a board.",
+"Add the minced garlic to the pan for 30 seconds, then the cream. Simmer 3 minutes until slightly reduced.",
+"Boil the fettuccine one minute short of the package time, adding the frozen peas for the last minute. Reserve a mug of pasta water before draining.",
+"Off the heat, whisk the parmesan into the cream a handful at a time. Off the heat matters — boiling it makes the sauce grainy.",
+"Toss everything with splashes of pasta water until it coats. Cut the toddler's noodles up in the bowl; long strands are a struggle."]),
+
+M("chicken-hash","Chicken & sweet potato hash","Chicken","Everything in one skillet, all of it fork-sized.",30,11,480,30,46,19,["One pot","30 min"],
+[["Chicken thighs, boneless",1.25,"lb","M"],["Sweet potatoes",2,"each","P"],["Bell pepper",1,"each","P"],["Yellow onion",1,"each","P"],["Olive oil",3,"tbsp","N"],["Smoked paprika",1,"tsp","N"],["Eggs",4,"each","D"]],
+["Peel and dice the sweet potatoes into ½-inch cubes — smaller than feels right, or they won't cook through.",
+"Cook them in 2 tbsp oil in a covered skillet over medium 12 minutes, stirring twice.",
+"Push them aside, add the last oil, and cook the diced chicken, pepper, and onion 6 minutes with the paprika and 1 tsp salt.",
+"Stir it all together and let it sit undisturbed 3 minutes to catch some color on the bottom.",
+"Make four wells, crack in the eggs, cover, and cook 4 minutes for set whites and soft yolks.",
+"Give the toddler hash without a runny yolk unless you know they're fine with it — scoop from the edge and let it cool five minutes."]),
+
+/* ============================= TURKEY (6) ============================= */
+M("turkey-meatballs","Turkey meatballs over rice","Turkey","GF oats bind them. Freeze half the batch raw.",40,12,480,32,52,15,["Freezer-friendly","Toddler favorite"],
+[["Ground turkey",1.25,"lb","M"],["Gluten-free rolled oats",0.5,"cup","N"],["Egg",1,"each","D"],["Parmesan, grated",0.33,"cup","D"],["Marinara sauce (GF)",1,"can","N"],["White rice",1.5,"cup","N"],["Italian seasoning",1,"tsp","N"]],
+["Heat the oven to 400°F and line a pan with parchment.",
+"Mix the turkey, oats, egg, parmesan, seasoning, and 1 tsp salt with your hands. Stop as soon as it holds — overworking makes them bouncy.",
+"Roll into 1-inch balls, about 24. Tray-freeze half raw now if you want a freezer batch.",
+"Bake 18–20 minutes until they read 165°F.",
+"Cook the rice, then warm the marinara in a wide pan and simmer the baked meatballs in it 5 minutes so they drink some sauce.",
+"Quarter a couple for the toddler — round food this size is a choking risk whole."]),
+
+M("shepherds-pie","Turkey shepherd's pie","Turkey","Potato lid, soft filling. Reheats all week.",55,13,530,30,52,21,["Bakes ahead","Reheats well"],
+[["Ground turkey",1.25,"lb","M"],["Russet potatoes",2.5,"lb","P"],["Frozen mixed vegetables",2,"cup","F"],["Butter",4,"tbsp","D"],["Milk",0.75,"cup","D"],["Cornstarch",2,"tbsp","N"],["Beef broth (GF)",1.5,"cup","N"]],
+["Peel and cube the potatoes and boil in salted water 18 minutes. Mash with the butter, milk, and 1 tsp salt. Keep them thick.",
+"Brown the turkey in a wide pan 8 minutes, breaking it up small. Stir in the frozen vegetables.",
+"Whisk the cornstarch into the cold broth, then pour it in. Simmer 3–4 minutes until thick enough to mound on a spoon.",
+"Heat the oven to 400°F. Spread the filling in a 9x13, spoon the potatoes over in dollops, join them up, and rough the top with a fork.",
+"Bake 22–25 minutes until bubbling at the edges and the ridges have browned.",
+"Rest 10 minutes before serving or it runs across the plate."]),
+
+M("turkey-burgers","Turkey burgers & sweet potato fries","Turkey","Grated apple keeps lean turkey from going dry.",35,11,540,33,48,23,["Hand food","Toddler favorite"],
+[["Ground turkey",1.25,"lb","M"],["GF burger buns",4,"each","B"],["Sweet potatoes",2,"lb","P"],["Apple",1,"each","P"],["Cheddar slices",4,"each","D"],["Olive oil",3,"tbsp","N"],["Cornstarch",1,"tbsp","N"]],
+["Heat the oven to 425°F. Cut the sweet potatoes into fries, toss with 2 tbsp oil, the cornstarch, and 1 tsp salt — the cornstarch is what crisps them.",
+"Spread them out with space between and roast 25–30 minutes, flipping once.",
+"Grate the apple on the large holes and squeeze the liquid out. Mix into the turkey with ¾ tsp salt.",
+"Form 4 patties wider than the buns and dimple the centers.",
+"Cook in the last oil over medium-high, 4 minutes a side, to 165°F. Cheese on for the final minute.",
+"Cut the toddler's patty into strips and serve the bun open-faced or on the side — a whole burger is more than a small mouth can negotiate."]),
+
+M("turkey-meatloaf-muffins","Mini turkey meatloaves","Turkey","Muffin tin means they bake in 20 minutes, not an hour.",40,12,520,33,45,22,["Bakes ahead","Freezer-friendly"],
+[["Ground turkey",1.5,"lb","M"],["Gluten-free rolled oats",0.75,"cup","N"],["Eggs",2,"each","D"],["Ketchup (GF)",0.5,"cup","N"],["Carrots",2,"each","P"],["Russet potatoes",2,"lb","P"],["Milk",0.5,"cup","D"],["Butter",3,"tbsp","D"]],
+["Heat the oven to 400°F and grease a 12-cup muffin tin.",
+"Grate the carrots fine. Mix with the turkey, oats, eggs, ¼ cup of the ketchup, and 1 tsp salt.",
+"Divide into the cups and flatten the tops. Brush the rest of the ketchup over them.",
+"Bake 20–22 minutes to 165°F. Individual portions cook in a third the time a loaf takes and never come out raw in the middle.",
+"Boil and mash the potatoes with the milk and butter while they bake.",
+"Let them rest 5 minutes in the tin, then quarter one for the toddler — they hold together better warm than hot."]),
+
+M("turkey-rice-skillet","Turkey & zucchini rice skillet","Turkey","Grated zucchini disappears into the rice completely.",35,12,470,29,52,16,["One pot","Hidden veggies"],
+[["Ground turkey",1.25,"lb","M"],["White rice",1.5,"cup","N"],["Chicken broth (GF)",3,"cup","N"],["Zucchini",2,"each","P"],["Yellow onion",1,"each","P"],["Cheddar, shredded",1,"cup","D"],["Garlic powder",1,"tsp","N"]],
+["Grate the zucchini on the large holes of a box grater and squeeze out as much water as you can in a clean towel.",
+"Brown the turkey with the diced onion in a wide skillet 8 minutes, breaking it up small.",
+"Stir in the zucchini, garlic powder, and 1 tsp salt and cook 3 minutes until it collapses.",
+"Add the dry rice and the broth, bring to a simmer, cover, and cook on low 18 minutes.",
+"Take it off the heat, scatter the cheese over, cover again 3 minutes to melt.",
+"Fluff and serve. A toddler portion is cooler if you spread it thin on a plate rather than mounding it in a bowl."]),
+
+M("turkey-sausage-pasta","GF pasta with turkey sausage","Turkey","Sausage does all the seasoning work for you.",25,12,590,31,60,25,["25 min","One pot"],
+[["Turkey sausage (GF)",1,"lb","M"],["GF penne",12,"oz","N"],["Crushed tomatoes",1,"can","N"],["Frozen peas",1,"cup","F"],["Garlic",3,"clove","P"],["Parmesan, grated",0.5,"cup","D"],["Olive oil",2,"tbsp","N"]],
+["Put the pasta water on and salt it.",
+"Squeeze the sausage out of its casings and brown it in the oil 6 minutes, breaking it into small pieces.",
+"Add the minced garlic 30 seconds, then the tomatoes and ½ tsp salt. Simmer 10 minutes.",
+"Boil the penne one minute short of the package time — GF pasta goes from firm to mush in about ninety seconds.",
+"Reserve ½ cup pasta water, drain without rinsing, and toss with the sauce, the peas, and the parmesan.",
+"Check the toddler's bowl for sausage pieces bigger than a pea and break them up."]),
+
+/* ============================== BEEF (8) ============================== */
+M("taco-bowls","Beef taco bowls","Beef","Build-your-own. Let the toddler pick two toppings.",30,12,610,33,55,28,["30 min","Build-your-own"],
+[["Ground beef, 85%",1,"lb","M"],["Corn tortillas",8,"each","B"],["Black beans",1,"can","N"],["White rice",1,"cup","N"],["Cheddar, shredded",1,"cup","D"],["Roma tomatoes",2,"each","P"],["Cumin",1.5,"tsp","N"],["Sour cream",0.5,"cup","D"]],
+["Start the rice first: 1 cup to 2 cups water, covered, 18 minutes.",
+"Brown the beef in a dry skillet over medium-high 6–8 minutes, breaking it up small. Drain the fat.",
+"Add the cumin, ½ tsp salt, and ⅓ cup water. Simmer 3 minutes until it looks saucy rather than dry.",
+"Warm the drained beans. Warm the tortillas 30 seconds a side and cut a few into strips.",
+"Dice the tomatoes. Put the cheese and sour cream on the table in their containers.",
+"Keep the toddler's plate deconstructed — beef here, rice there, cheese and tortilla strips in their own spots."]),
+
+M("sliders","Mini burgers & carrot fries","Beef","Small patties on GF buns, cut in quarters.",35,10,560,31,44,27,["Hand food","Toddler favorite"],
+[["Ground beef, 85%",1.25,"lb","M"],["GF slider buns",8,"each","B"],["Carrots",6,"each","P"],["American cheese slices",6,"each","D"],["Olive oil",2,"tbsp","N"],["Ketchup (GF)",0.5,"cup","N"]],
+["Heat the oven to 425°F. Cut the carrots into sticks, toss with 1 tbsp oil and salt, and roast 22–25 minutes, flipping once.",
+"Divide the beef into 8 thin patties, slightly wider than the buns since they shrink. Dimple the centers and salt both sides.",
+"Heat a skillet with the last oil until it just smokes.",
+"Cook the patties 2 minutes, flip, lay on the cheese, and give them 90 seconds more.",
+"Toast the buns cut-side down in the same pan 30 seconds.",
+"Quarter one slider for the toddler so it fits a small hand."]),
+
+M("beef-broccoli","Beef & broccoli over rice","Beef","GF tamari and cornstarch make the glossy sauce.",30,12,560,34,52,22,["30 min","Stovetop"],
+[["Sirloin steak",1.25,"lb","M"],["Broccoli crowns",1,"bunch","P"],["Jasmine rice",1.5,"cup","N"],["GF tamari",4,"tbsp","N"],["Cornstarch",2,"tbsp","N"],["Garlic",3,"clove","P"],["Sesame oil",1,"tbsp","N"],["Honey",1,"tbsp","N"]],
+["Start the rice: 1½ cups to 2¼ cups water, covered, 15 minutes.",
+"Slice the beef thin against the grain — thin slices stay tender at high heat where chunks turn to leather.",
+"Toss the beef with 1 tbsp of the cornstarch. Whisk the rest with the tamari, honey, and ½ cup water.",
+"Steam the broccoli florets 4 minutes until bright and soft, then set aside.",
+"Sear the beef in the sesame oil over high heat 2 minutes, add the garlic 30 seconds, pour in the sauce, and stir 1 minute until it thickens and coats.",
+"Fold the broccoli back in. Chop the toddler's beef small — thin slices are still chewy for new molars."]),
+
+M("cheeseburger-rice","Cheeseburger rice skillet","Beef","All the burger flavor, none of the assembly.",30,12,600,32,52,29,["One pot","30 min"],
+[["Ground beef, 85%",1.25,"lb","M"],["White rice",1.5,"cup","N"],["Beef broth (GF)",3,"cup","N"],["Cheddar, shredded",1.5,"cup","D"],["Yellow onion",1,"each","P"],["Ketchup (GF)",3,"tbsp","N"],["Mustard powder",0.5,"tsp","N"]],
+["Brown the beef with the diced onion in a wide skillet 8 minutes. Drain off most of the fat but leave a spoonful.",
+"Stir in the ketchup, mustard powder, and 1 tsp salt.",
+"Add the dry rice and the broth. Bring to a simmer, cover, cook on low 18 minutes without lifting the lid.",
+"Off the heat, scatter the cheese over and cover 3 minutes to melt.",
+"Stir once and let it stand 5 minutes to firm up.",
+"Serve the toddler's spread thin on a cool plate — rice holds heat in the middle longer than it looks."]),
+
+M("enchilada-bake","Beef enchilada bake","Beef","Layered, not rolled. Ten minutes of assembly.",50,13,620,34,54,29,["Bakes ahead","Reheats well"],
+[["Ground beef, 85%",1.25,"lb","M"],["Corn tortillas",10,"each","B"],["Enchilada sauce (GF)",2,"cup","N"],["Black beans",1,"can","N"],["Cheddar, shredded",2,"cup","D"],["Frozen corn",1,"cup","F"],["Cumin",1.5,"tsp","N"]],
+["Heat the oven to 375°F.",
+"Brown the beef 8 minutes with the cumin and ¾ tsp salt. Stir in the drained beans and the corn.",
+"Spread ½ cup sauce in a 9x13. Layer: tortillas, half the filling, sauce, cheese. Repeat, finishing with tortillas, sauce, and the last cheese.",
+"Cover with foil and bake 25 minutes, then uncover for 10 more to brown the top.",
+"Rest 10 minutes — cutting it straight away gives you a puddle instead of a square.",
+"Cut the toddler's from a middle piece and check for tortilla edges that have gone leathery at the pan's rim."]),
+
+M("beef-hash","Beef & potato hash","Beef","A skillet dinner where everything is already bite-sized.",35,12,560,31,46,27,["One pot","Reheats well"],
+[["Ground beef, 85%",1.25,"lb","M"],["Russet potatoes",2,"lb","P"],["Yellow onion",1,"each","P"],["Bell pepper",1,"each","P"],["Olive oil",3,"tbsp","N"],["Smoked paprika",1,"tsp","N"],["Eggs",4,"each","D"]],
+["Dice the potatoes ½ inch. Parboil 6 minutes in salted water and drain well — this is what stops the outsides burning before the middles cook.",
+"Crisp them in 2 tbsp oil in a wide skillet over medium-high, 8 minutes, turning only twice.",
+"Push aside, add the last oil, and brown the beef with the diced onion and pepper 7 minutes.",
+"Stir together with the paprika and 1 tsp salt and let it sit undisturbed 3 minutes for a crust.",
+"Make four wells, crack in the eggs, cover, cook 4 minutes.",
+"Serve the toddler's from the edge without a runny yolk, and let it cool five minutes."]),
+
+M("steak-strips","Steak strips & mashed potatoes","Beef","Sliced thin against the grain, it's soft enough to gum.",35,11,610,38,42,31,["30 min","Toddler favorite"],
+[["Sirloin steak",1.5,"lb","M"],["Russet potatoes",2,"lb","P"],["Butter",4,"tbsp","D"],["Milk",0.5,"cup","D"],["Green beans",1,"lb","P"],["Garlic",2,"clove","P"],["Olive oil",1,"tbsp","N"]],
+["Take the steak out and salt it while you do the potatoes. Cold steak cooks unevenly.",
+"Peel, cube, and boil the potatoes 18 minutes. Mash with the butter, milk, and 1 tsp salt.",
+"Get a skillet properly hot with the oil, then sear the steak 3–4 minutes a side for medium. Add the smashed garlic for the last minute.",
+"Rest it 8 minutes on a board. Cutting early loses the juice onto your cutting board instead of into the meat.",
+"Steam the green beans 5 minutes.",
+"Slice thin across the grain — you can see which way the fibers run. For the toddler, slice thin and then cut those strips in half again."]),
+
+M("stuffed-peppers","Beef & rice stuffed peppers","Beef","Scoop the filling out for the toddler and keep the shell.",55,13,540,31,50,24,["Bakes ahead","Reheats well"],
+[["Ground beef, 85%",1.25,"lb","M"],["Bell pepper",4,"each","P"],["White rice",1,"cup","N"],["Crushed tomatoes",1,"can","N"],["Mozzarella, shredded",1,"cup","D"],["Yellow onion",1,"each","P"],["Italian seasoning",1,"tsp","N"]],
+["Cook the rice: 1 cup to 2 cups water, covered, 18 minutes. Heat the oven to 375°F.",
+"Halve the peppers lengthwise and pull out the seeds. Halves cook faster and sit flat better than whole ones.",
+"Brown the beef with the diced onion 8 minutes. Stir in the rice, half the tomatoes, the seasoning, and 1 tsp salt.",
+"Spread the rest of the tomatoes in a baking dish, fill the pepper halves, and set them in.",
+"Cover with foil, bake 30 minutes, uncover, add the cheese, and bake 10 more until the peppers give easily to a knife.",
+"Scoop the filling out for the toddler — pepper skin is the part that gets refused, and it's stringy besides."]),
+
+/* ============================== PORK (6) ============================== */
+M("pulled-pork","Slow cooker pulled pork","Pork","Start it at breakfast. Shreds into tiny pieces.",20,12,590,38,46,27,["Slow cooker","Reheats well"],
+[["Pork shoulder",2.5,"lb","M"],["BBQ sauce (GF)",1.5,"cup","N"],["White rice",1.5,"cup","N"],["Frozen corn",2,"cup","F"],["Apple cider vinegar",2,"tbsp","N"],["Yellow onion",1,"each","P"]],
+["In the morning: salt the pork all over and put it in the slow cooker with the sliced onion, 1 cup of the BBQ sauce, the vinegar, and ½ cup water.",
+"Cook on low 8 hours, or high for 5. Don't open it to check.",
+"Lift the pork onto a board and shred with two forks, discarding the big fat seams.",
+"Skim the fat off the liquid, then return the meat with the rest of the BBQ sauce and a few spoons of the liquid.",
+"About 25 minutes before dinner, cook the rice and steam the corn.",
+"Chop the toddler's portion finer than feels necessary — pulled pork strands are long and stringy."]),
+
+M("sausage-sheetpan","Sausage, potatoes & peppers","Pork","One pan, and the sausage seasons everything around it.",40,12,580,26,46,32,["Sheet pan","Reheats well"],
+[["Smoked sausage (GF)",1.25,"lb","M"],["Baby potatoes",1.5,"lb","P"],["Bell pepper",2,"each","P"],["Yellow onion",1,"each","P"],["Olive oil",3,"tbsp","N"],["Smoked paprika",1,"tsp","N"],["Garlic",3,"clove","P"]],
+["Heat the oven to 425°F.",
+"Halve the potatoes and toss with 2 tbsp oil, the paprika, and 1 tsp salt. Roast alone 20 minutes — they take twice as long as everything else.",
+"Slice the sausage into coins and the peppers and onion into wide strips. Toss with the last oil and the smashed garlic.",
+"Add them to the pan and roast 18 more minutes, until the sausage edges have caught and curled.",
+"Check the sausage label for gluten, since some smoked sausages carry wheat as a binder.",
+"Halve the sausage coins for the toddler — a full coin is exactly the wrong size and shape whole."]),
+
+M("pork-apple-meatballs","Pork & apple meatballs","Pork","Grated apple keeps them tender and does the sweetening.",40,12,540,30,48,25,["Freezer-friendly","Toddler favorite"],
+[["Ground pork",1.25,"lb","M"],["Apple",1,"each","P"],["Gluten-free rolled oats",0.5,"cup","N"],["Egg",1,"each","D"],["White rice",1.5,"cup","N"],["Chicken broth (GF)",1,"cup","N"],["Sage, dried",1,"tsp","N"]],
+["Heat the oven to 400°F and line a pan with parchment.",
+"Grate the apple on the large holes and squeeze out the juice, or the mix goes too wet to roll.",
+"Mix the pork, apple, oats, egg, sage, and 1 tsp salt with your hands until it just holds.",
+"Roll into 1-inch balls, about 24, and bake 18–20 minutes to 160°F.",
+"Cook the rice. Simmer the broth in a wide pan 3 minutes to reduce, then roll the baked meatballs through it.",
+"Quarter a couple for the toddler — round food this size is a choking risk whole."]),
+
+M("carnitas-bowls","Slow cooker carnitas bowls","Pork","Crisp it under the broiler at the end. Worth the extra step.",25,12,620,36,52,29,["Slow cooker","Reheats well"],
+[["Pork shoulder",2.5,"lb","M"],["Orange",1,"each","P"],["Jasmine rice",1.5,"cup","N"],["Black beans",1,"can","N"],["Cumin",1,"tbsp","N"],["Cheddar, shredded",1,"cup","D"],["Corn tortillas",8,"each","B"]],
+["In the morning: rub the pork with the cumin and 1½ tsp salt, put it in the slow cooker with the juice of the orange and ½ cup water.",
+"Cook on low 8 hours. Shred with two forks and discard the fat seams.",
+"Spread the shredded meat on a sheet pan, spoon a few tablespoons of the cooking liquid over, and broil 4–5 minutes until the edges crisp. That's the step that turns it from stewed pork into carnitas.",
+"Cook the rice and warm the beans.",
+"Warm the tortillas 30 seconds a side.",
+"Take the toddler's portion before it goes under the broiler — the crisp edges are sharp and chewy."]),
+
+M("pork-tenderloin","Roast pork tenderloin & apples","Pork","Tenderloin is lean and slices soft. Don't take it past 145°F.",40,11,510,36,40,22,["Oven bake","Sunday-ish"],
+[["Pork tenderloin",1.5,"lb","M"],["Apple",3,"each","P"],["Baby potatoes",1.5,"lb","P"],["Olive oil",3,"tbsp","N"],["Maple syrup",2,"tbsp","N"],["Rosemary, dried",1,"tsp","N"],["Green beans",1,"lb","P"]],
+["Heat the oven to 425°F. Halve the potatoes, toss with 2 tbsp oil, the rosemary, and 1 tsp salt, and roast 15 minutes.",
+"Pat the tenderloin dry and salt it. Sear in the last oil in an oven-safe skillet 2 minutes a side, until browned all over.",
+"Core and thickly slice the apples. Add them to the potato pan with the maple syrup and set the tenderloin on top.",
+"Roast 18–22 minutes until the center reads 145°F. Tenderloin has no fat to protect it, so five minutes past that is the difference between juicy and dry.",
+"Rest it 8 minutes before slicing, and steam the green beans while it rests.",
+"Slice thin across the grain. Mash an apple slice with a fork for the toddler and spoon the pan juices over."]),
+
+M("gf-pizza","Pepperoni & cheese GF pizza","Pork","Store-bought crust. Friday night, ten minutes of work.",25,9,560,24,55,27,["25 min","Hand food"],
+[["GF pizza crust",2,"each","B"],["Pizza sauce (GF)",1,"cup","N"],["Mozzarella, shredded",2,"cup","D"],["Pepperoni (GF)",4,"oz","M"],["Baby spinach",2,"cup","P"]],
+["Heat the oven to whatever the crust package says, usually 425–450°F.",
+"Par-bake the bare crusts 5 minutes if the package calls for it. GF crusts almost always need this or the middle stays gummy.",
+"Spread the sauce thin — a wet layer is what makes a soggy GF crust. Then cheese, pepperoni, and torn spinach.",
+"Bake 10–12 minutes until the cheese browns at the edges.",
+"Cool 5 minutes before slicing so the cheese sets.",
+"Cut the toddler's into small squares from the middle rather than wedges — no floppy point, no crust battle."]),
+
+/* ========================= FISH & SEAFOOD (8) ========================= */
+M("salmon-cakes","Salmon cakes with mashed potatoes","Fish & Seafood","Soft, mild, and easy to break into strips.",35,11,495,29,41,24,["Pantry staples","Soft texture"],
+[["Canned salmon",2,"can","N"],["Russet potatoes",2,"lb","P"],["Egg",2,"each","D"],["GF breadcrumbs",0.75,"cup","B"],["Butter",4,"tbsp","D"],["Milk",0.5,"cup","D"],["Frozen peas",2,"cup","F"]],
+["Peel and cube the potatoes. Boil in well-salted water 15–18 minutes until a fork slides in with no resistance.",
+"Drain the salmon thoroughly, flake it into a bowl, and pick out any skin or vertebrae.",
+"Mash the potatoes with the butter and milk. Set 1 cup aside for the cakes and keep the rest warm.",
+"Mix the salmon, reserved potato, eggs, breadcrumbs, and ½ tsp salt. Form 8 patties about ¾ inch thick.",
+"Pan-fry in butter over medium, 3–4 minutes a side, until deeply golden. Don't move them early or they'll break.",
+"Steam the peas 3 minutes. Cut a cake into finger-width strips for the toddler."]),
+
+M("cod-fingers","Baked cod fingers & polenta","Fish & Seafood","Cornmeal crust, creamy polenta underneath.",30,11,440,30,42,16,["30 min","Soft texture"],
+[["Cod fillets",1.25,"lb","M"],["Cornmeal",1,"cup","N"],["Polenta, quick-cooking",1,"cup","N"],["Eggs",2,"each","D"],["Green beans",1,"lb","P"],["Butter",3,"tbsp","D"],["Lemon",1,"each","P"]],
+["Heat the oven to 425°F and oil a sheet pan generously.",
+"Cut the cod into 1-inch-wide fingers and pat them very dry. Wet fish steams instead of crisping.",
+"Beat the eggs in one dish. Mix the cornmeal with ¾ tsp salt in another. Dip each finger in egg, then press into the cornmeal.",
+"Bake 12–14 minutes, turning once, until opaque all the way through and crisp at the edges.",
+"Polenta: whisk it into 4 cups boiling salted water and cook, stirring, about 5 minutes. Finish with the butter.",
+"Steam the green beans 5 minutes. Lemon over the adult plates only — the sour note is usually a dealbreaker."]),
+
+M("maple-salmon","Maple salmon with rice","Fish & Seafood","Sweet glaze, flakes apart with a fork. Sheet pan, 25 minutes.",25,11,520,34,48,20,["25 min","Soft texture"],
+[["Salmon fillets",1.5,"lb","M"],["Jasmine rice",1.5,"cup","N"],["Maple syrup",3,"tbsp","N"],["GF tamari",1,"tbsp","N"],["Green beans",1,"lb","P"],["Olive oil",2,"tbsp","N"],["Lemon",1,"each","P"]],
+["Start the rice: 1½ cups jasmine to 2¼ cups water, covered, 15 minutes, then rest off the heat.",
+"Heat the oven to 425°F and line a sheet pan with foil. Skip the foil and the glaze welds itself to the pan.",
+"Whisk the maple syrup with the tamari. Pat the salmon very dry, lay it skin-side down, and brush half the glaze over it.",
+"Toss the green beans with the oil and ½ tsp salt and spread them around the fish on the same pan.",
+"Roast 12–14 minutes, brushing on the rest halfway. Salmon is done at 125–130°F and flakes when pressed — a minute past that and it goes chalky.",
+"Flake a piece with a fork for the toddler, run your fingers through it for pin bones, and leave the skin off."]),
+
+M("tuna-rice-bake","Tuna, rice & pea bake","Fish & Seafood","Everything from the pantry. Twenty minutes of work.",45,12,510,30,52,19,["Pantry staples","Bakes ahead"],
+[["Canned tuna",3,"can","N"],["White rice",1.5,"cup","N"],["Frozen peas",1.5,"cup","F"],["Milk",2,"cup","D"],["Cornstarch",3,"tbsp","N"],["Sharp cheddar, shredded",1.5,"cup","D"],["Butter",3,"tbsp","D"],["Mustard powder",0.5,"tsp","N"]],
+["Cook the rice: 1½ cups to 3 cups water, covered, 18 minutes. Heat the oven to 375°F.",
+"Melt the butter, whisk in the cornstarch, cook 1 minute, then add the milk in a slow stream, whisking.",
+"Simmer 4 minutes until it coats a spoon, then take it off the heat before stirring in 1 cup of the cheese and the mustard powder. Off the heat, or it turns grainy.",
+"Fold in the drained tuna, the rice, the still-frozen peas, and ¾ tsp salt.",
+"Spread in a buttered 9x13, top with the last cheese, and bake 20 minutes until bubbling.",
+"Cool 10 minutes. Mash a few peas in the toddler's portion — round and slippery is the shape to watch."]),
+
+M("garlic-shrimp-rice","Garlic butter shrimp & rice","Fish & Seafood","Shrimp cook in three minutes. Have everything else ready first.",25,11,480,32,50,17,["25 min","Stovetop"],
+[["Shrimp, peeled",1.25,"lb","M"],["Jasmine rice",1.5,"cup","N"],["Butter",4,"tbsp","D"],["Garlic",4,"clove","P"],["Lemon",1,"each","P"],["Frozen peas",1,"cup","F"],["Parsley, fresh",1,"bunch","P"]],
+["Start the rice: 1½ cups to 2¼ cups water, covered, 15 minutes.",
+"Pat the shrimp completely dry and salt them.",
+"Melt the butter over medium, add the minced garlic, and cook 45 seconds — no colour, or it turns bitter.",
+"Add the shrimp in one layer. Two minutes, flip, one more. They're done the moment they curl into a C; a tight O means overcooked.",
+"Stir the peas into the hot rice to thaw, then spoon the shrimp and garlic butter over.",
+"Chop the toddler's shrimp into small pieces — they're springy and hard to bite through whole."]),
+
+M("baked-tilapia","Baked tilapia with rice","Fish & Seafood","The mildest fish there is. Good first-fish for a toddler.",30,11,430,32,44,13,["30 min","Soft texture"],
+[["Tilapia fillets",1.5,"lb","M"],["Jasmine rice",1.5,"cup","N"],["Butter",3,"tbsp","D"],["Lemon",1,"each","P"],["Zucchini",2,"each","P"],["Olive oil",2,"tbsp","N"],["Garlic powder",1,"tsp","N"]],
+["Heat the oven to 400°F and butter a baking dish. Start the rice.",
+"Pat the fillets dry, lay them in the dish without overlapping, and season with the garlic powder and ¾ tsp salt.",
+"Dot the butter over the top and bake 12–15 minutes. Tilapia is thin and goes from done to rubbery quickly — pull it as soon as it flakes.",
+"Slice the zucchini into coins, toss with the oil and salt, and roast alongside on a small pan 15 minutes.",
+"Lemon over the adult portions.",
+"Flake the toddler's with a fork and feel through it — tilapia is usually boneless but check anyway."]),
+
+M("fish-tacos","Mild fish tacos","Fish & Seafood","Soft corn tortillas, no spice, everything on the side.",30,11,510,30,50,20,["30 min","Build-your-own"],
+[["Cod fillets",1.25,"lb","M"],["Corn tortillas",10,"each","B"],["Green cabbage",0.5,"each","P"],["Sour cream",0.5,"cup","D"],["Lime",1,"each","P"],["Cornmeal",0.5,"cup","N"],["Olive oil",3,"tbsp","N"],["White rice",1,"cup","N"]],
+["Cook the rice. Shred the cabbage as fine as you can — coarse shreds are stringy and get pulled straight back out.",
+"Stir the sour cream with the lime juice and a pinch of salt for the sauce. Keep it plain, no spice.",
+"Cut the cod into strips, pat dry, and press into the cornmeal seasoned with ¾ tsp salt.",
+"Pan-fry in the oil over medium-high 3 minutes a side until the crust sets and the fish flakes.",
+"Warm the tortillas 30 seconds a side and stack them under a towel so they stay pliable.",
+"Serve the toddler's open-faced and flat, or just give them the fish, rice, and a torn tortilla separately."]),
+
+M("shrimp-pasta","GF pasta with shrimp & peas","Fish & Seafood","Butter, lemon, parmesan. On the table in 25 minutes.",25,12,580,33,58,22,["25 min","Stovetop"],
+[["Shrimp, peeled",1,"lb","M"],["GF spaghetti",12,"oz","N"],["Butter",4,"tbsp","D"],["Frozen peas",1.5,"cup","F"],["Parmesan, grated",0.75,"cup","D"],["Garlic",3,"clove","P"],["Lemon",1,"each","P"]],
+["Put the pasta water on and salt it well.",
+"Pat the shrimp dry and salt them. Melt half the butter, add the minced garlic 45 seconds, then the shrimp — 2 minutes, flip, 1 more. Move them to a plate.",
+"Boil the spaghetti one minute short of the package time, adding the frozen peas for the last minute.",
+"Reserve a mug of pasta water before draining. Don't rinse.",
+"Toss the pasta in the pan with the rest of the butter, the parmesan, and splashes of pasta water until it turns creamy, then fold the shrimp back in.",
+"Cut the toddler's shrimp small and snip the spaghetti in the bowl with kitchen scissors."]),
+
+/* ============================ MEATLESS (8) ============================ */
+M("mac-cheese","Baked mac & cheese with peas","Meatless","Cornstarch sauce, no roux. Reheats better than it should.",40,11,610,24,62,30,["Meatless","Bakes ahead"],
+[["GF elbow pasta",12,"oz","N"],["Sharp cheddar, shredded",2.5,"cup","D"],["Milk",2.5,"cup","D"],["Butter",4,"tbsp","D"],["Cornstarch",3,"tbsp","N"],["Frozen peas",1.5,"cup","F"],["GF breadcrumbs",0.5,"cup","B"],["Mustard powder",0.5,"tsp","N"]],
+["Heat the oven to 375°F and butter a 9x13 dish.",
+"Boil the pasta 2 minutes short of the package time — it keeps cooking in the sauce. Drain but don't rinse.",
+"Melt the butter, whisk in the cornstarch, and cook 1 minute. Cornstarch instead of a flour roux is what makes this work gluten-free and still come out glossy.",
+"Pour in the milk in a slow stream, whisking. Simmer 4–5 minutes until it coats the back of a spoon.",
+"Take it off the heat before adding 2 cups of the cheese and the mustard powder. If it boils after the cheese goes in it turns grainy and won't come back.",
+"Fold in the pasta and the still-frozen peas, top with the last cheese and the breadcrumbs, and bake 20–22 minutes.",
+"Cool 10 minutes. Mash a few peas in the toddler's portion — round and slippery is the shape to watch."]),
+
+M("hidden-veg-pasta","GF pasta, hidden-veggie sauce","Meatless","Carrot and zucchini blend right into the tomato.",30,12,470,17,74,12,["Meatless","30 min"],
+[["GF penne",16,"oz","N"],["Crushed tomatoes",1,"can","N"],["Zucchini",1,"each","P"],["Carrots",2,"each","P"],["Garlic",3,"clove","P"],["Olive oil",2,"tbsp","N"],["Parmesan, grated",0.5,"cup","D"]],
+["Grate the zucchini and carrots on the large holes of a box grater. Grated disappears; diced does not.",
+"Sauté the minced garlic in the oil 30 seconds, add the grated vegetables, and cook 6–8 minutes until completely soft.",
+"Add the crushed tomatoes and ½ tsp salt. Simmer 12 minutes. If she'd spot a fleck, blend it smooth with an immersion blender.",
+"Boil the penne one minute short of the package time. GF pasta goes from firm to mush in about ninety seconds.",
+"Reserve ½ cup pasta water, then drain. Don't rinse.",
+"Toss with the sauce and parmesan, loosening with pasta water until it coats. Serve right away — GF pasta stiffens as it cools."]),
+
+M("quinoa-bake","Cheesy quinoa & broccoli bake","Meatless","Meatless, scoopable, holds together on a fork.",45,11,450,21,48,20,["Meatless","Bakes ahead"],
+[["Quinoa",1.5,"cup","N"],["Broccoli crowns",1,"bunch","P"],["Sharp cheddar, shredded",1.5,"cup","D"],["Eggs",3,"each","D"],["Milk",1,"cup","D"],["Vegetable broth (GF)",3,"cup","N"],["Garlic powder",1,"tsp","N"]],
+["Rinse the quinoa in a fine strainer for 30 seconds. This is what keeps it from tasting soapy.",
+"Simmer it in the broth, covered, 15 minutes. Fluff and cool 5 minutes. Heat the oven to 375°F.",
+"Steam the broccoli florets 4 minutes until bright green and soft, then chop them small.",
+"Whisk the eggs, milk, garlic powder, and 1 tsp salt. Fold in the quinoa, broccoli, and 1 cup of the cheese.",
+"Spread in a buttered 9x13, scatter the last cheese over, and bake 25–30 minutes until the center is set and doesn't wobble.",
+"Cool 10 minutes before cutting. Straight from the oven it slumps; after ten minutes it holds a square."]),
+
+M("black-bean-bowls","Black bean & rice bowls","Meatless","Cheap, fast, and every component sits separately.",25,12,490,18,72,14,["Meatless","25 min"],
+[["Black beans",2,"can","N"],["White rice",1.5,"cup","N"],["Frozen corn",1.5,"cup","F"],["Cheddar, shredded",1,"cup","D"],["Avocado",1,"each","P"],["Lime",1,"each","P"],["Cumin",1,"tsp","N"],["Olive oil",2,"tbsp","N"]],
+["Start the rice: 1½ cups to 3 cups water, covered, 18 minutes.",
+"Drain and rinse the beans. Warm them in the oil with the cumin and ½ tsp salt, mashing about a third of them against the pan — that thickens the rest without adding anything.",
+"Warm the corn in a dry pan until a few kernels colour.",
+"Squeeze the lime into the rice and fluff it through.",
+"Build the bowls with cheese and sliced avocado on top.",
+"Quarter the avocado slices for the toddler and keep their components in separate piles, not stirred together."]),
+
+M("veggie-fried-rice","Veggie fried rice","Meatless","Uses up leftover rice and whatever's in the crisper.",20,11,430,14,62,14,["Meatless","20 min"],
+[["Cooked white rice",4,"cup","N"],["Eggs",4,"each","D"],["Frozen peas & carrots",2,"cup","F"],["GF tamari",3,"tbsp","N"],["Sesame oil",1,"tbsp","N"],["Scallions",1,"bunch","P"],["Garlic",2,"clove","P"]],
+["Have everything measured before the heat goes on — this cooks in eight minutes.",
+"Scramble the eggs in the sesame oil about a minute, breaking them into pieces. Move them to a plate.",
+"Add the rice, press it flat, and leave it alone 2 minutes so the bottom crisps. Then toss.",
+"Add the garlic and the frozen peas and carrots and toss 2 minutes.",
+"Return the egg with the tamari and toss 1 more minute.",
+"Scallions off the heat. Let the toddler's bowl sit a full 5 minutes — fried rice holds heat in the middle far longer than it looks."]),
+
+M("sweet-potato-bake","Sweet potato & black bean bake","Meatless","Sweet, soft, and it holds a scoop shape on the plate.",50,12,470,17,66,16,["Meatless","Bakes ahead"],
+[["Sweet potatoes",3,"lb","P"],["Black beans",2,"can","N"],["Cheddar, shredded",1.5,"cup","D"],["Frozen corn",1,"cup","F"],["Cumin",1,"tsp","N"],["Olive oil",2,"tbsp","N"],["Sour cream",0.5,"cup","D"]],
+["Heat the oven to 400°F. Peel and cube the sweet potatoes ¾ inch.",
+"Toss with the oil, cumin, and 1 tsp salt and roast 25 minutes on a sheet pan until a fork goes in easily.",
+"Mix them gently with the drained beans and the corn and spread in a baking dish.",
+"Top with the cheese and bake 12 more minutes until melted.",
+"Rest 10 minutes so it firms up enough to scoop rather than slump.",
+"Mash the toddler's portion lightly with a fork and add a spoon of sour cream — whole beans are round and worth breaking up."]),
+
+M("cheesy-polenta","Cheesy polenta & roasted vegetables","Meatless","Polenta is the softest thing you can put under a fork.",35,12,450,15,58,18,["Meatless","Soft texture"],
+[["Polenta, quick-cooking",1.5,"cup","N"],["Parmesan, grated",0.75,"cup","D"],["Butter",4,"tbsp","D"],["Zucchini",2,"each","P"],["Bell pepper",2,"each","P"],["Olive oil",3,"tbsp","N"],["Milk",1,"cup","D"]],
+["Heat the oven to 425°F. Cut the zucchini and peppers into 1-inch pieces, toss with the oil and 1 tsp salt, and roast 22 minutes until the edges char a little.",
+"Bring 4 cups water and the milk to a boil with 1 tsp salt.",
+"Pour the polenta in a slow stream while whisking constantly. Dumping it in all at once is how you get lumps you can't whisk out.",
+"Cook 5 minutes, stirring, until it pulls away from the side of the pan.",
+"Beat in the butter and parmesan off the heat.",
+"Polenta holds heat like lava — spread the toddler's thin on a cool plate and give it a full five minutes."]),
+
+M("baked-potato-bar","Loaded baked potato bar","Meatless","Everyone builds their own. Nothing to negotiate.",70,13,530,19,68,21,["Meatless","Build-your-own"],
+[["Russet potatoes",4,"each","P"],["Broccoli crowns",1,"bunch","P"],["Sharp cheddar, shredded",1.5,"cup","D"],["Sour cream",0.75,"cup","D"],["Butter",4,"tbsp","D"],["Scallions",1,"bunch","P"],["Black beans",1,"can","N"]],
+["Heat the oven to 400°F. Scrub the potatoes, prick them all over with a fork, rub with oil and salt.",
+"Bake straight on the rack 55–65 minutes. Skip the foil — it steams the skin soft instead of crisp.",
+"Steam the broccoli 5 minutes and chop it small. Warm the beans.",
+"Put the cheese, sour cream, butter, scallions, broccoli, and beans out in bowls.",
+"Split the potatoes and fluff the insides with a fork before anyone builds.",
+"Scoop the toddler's out of the skin into their bowl with butter and cheese — the skin is the part that gets refused anyway."]),
+
+/* ============================== EGGS (2) ============================== */
+M("breakfast-dinner","Breakfast for dinner","Eggs","Scrambled eggs, GF toast, fruit. Fifteen minutes, no complaints.",15,10,430,22,38,22,["15 min","Toddler favorite"],
+[["Eggs",8,"each","D"],["GF sandwich bread",1,"each","B"],["Butter",3,"tbsp","D"],["Bananas",3,"each","P"],["Strawberries",1,"lb","P"],["Breakfast sausage (GF)",0.75,"lb","M"]],
+["Cook the sausage over medium 8–10 minutes, turning until browned all over.",
+"Whisk the eggs with a splash of milk and a pinch of salt until no streaks remain.",
+"Melt the butter in a nonstick pan over low heat — genuinely low. Pour in the eggs and pull the curds slowly for 4–5 minutes. Low and slow is the entire trick to soft eggs.",
+"Toast the GF bread longer than you would wheat, then butter it and cut into strips.",
+"Slice the bananas and quarter the strawberries lengthwise — round slices are the wrong shape for small throats.",
+"Pull the eggs off while they still look slightly wet; they finish cooking on the plate."]),
+
+M("veggie-frittata","Potato & cheese frittata","Eggs","Starts on the stove, finishes in the oven. Good cold, too.",35,11,440,24,32,24,["Bakes ahead","Soft texture"],
+[["Eggs",10,"each","D"],["Russet potatoes",1.5,"lb","P"],["Sharp cheddar, shredded",1.25,"cup","D"],["Milk",0.5,"cup","D"],["Baby spinach",2,"cup","P"],["Butter",3,"tbsp","D"],["Yellow onion",1,"each","P"]],
+["Heat the oven to 375°F. Dice the potatoes small and parboil 6 minutes, then drain well.",
+"Cook them with the diced onion in the butter in an oven-safe skillet, 8 minutes, until the edges catch.",
+"Wilt the spinach in for the last minute and spread everything into an even layer.",
+"Whisk the eggs with the milk, 1 tsp salt, and 1 cup of the cheese, and pour over. Cook undisturbed 3 minutes until the edges set.",
+"Scatter the last cheese on and transfer to the oven for 12–14 minutes, until the center is just set — it carries on cooking out of the oven, so pull it while the middle still has the faintest wobble.",
+"Cool 5 minutes, then run a spatula around the edge and slide it out. Cut the toddler's into strips they can pick up."]),
+];
+
+/* ------------------------------------------------------------------ */
+/*  State. One stamped object: every leaf carries the time it changed, */
+/*  so two phones merge instead of overwriting each other.            */
+/* ------------------------------------------------------------------ */
+var DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+var AISLES=["Produce","Meat & Seafood","Dairy & Eggs","Bakery","Frozen","Pantry","Extras"];
+var PROTEINS=["Chicken","Turkey","Beef","Pork","Fish & Seafood","Meatless","Eggs"];
+var LS_STATE="weeknight:state:v1", LS_URL="weeknight:endpoint:v1";
+var POLL_MS=45000, MIN_GAP=8000;
+var now=function(){return Date.now();};
+
+function blankState(){
+  var s={v:3,plan:{},checks:{},extras:{},custom:{},steps:{},servings:{n:4,at:0}};
+  DAYS.forEach(function(d){s.plan[d]={id:null,at:0};});
+  return s;
+}
+var S=blankState();
+
+/* UI-only state, never synced */
+var U={tab:"dinners",day:DAYS[(new Date().getDay()+6)%7],q:"",filter:"All",open:null,flash:null,jump:false,
+       cookId:null,cookScope:"week",ticks:{},gen:false,moveOpen:false,busy:false,err:"",msg:""};
+
+var endpoint=""; var syncState="off"; var syncedAt=0; var warnMsg=""; var lastRun=0; var pending=false;
+
+/* ------------------------------- helpers ---------------------------- */
+var FRACTIONS=[[0.125,"⅛"],[0.25,"¼"],[0.333,"⅓"],[0.375,"⅜"],[0.5,"½"],[0.625,"⅝"],[0.666,"⅔"],[0.75,"¾"],[0.875,"⅞"]];
+function fmtQty(n){
+  if(!isFinite(n)||n<=0) return "";
+  var whole=Math.floor(n+1e-9), frac=n-whole, glyph="";
+  if(frac>0.05){
+    var best=null,bd=1;
+    FRACTIONS.forEach(function(p){var d=Math.abs(frac-p[0]); if(d<bd){bd=d;best=p[1];}});
+    if(bd>=0.06) return String(Math.round(n*10)/10);
+    glyph=best;
+  }
+  if(whole===0) return glyph||"";
+  return glyph? whole+glyph : String(whole);
+}
+function calPerOz(m){return Math.round(m.calPerServing/m.ozPerServing);}
+function uid(){return "m"+Math.random().toString(36).slice(2,9);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function ago(ts){
+  if(!ts) return "not yet";
+  var s=Math.round((Date.now()-ts)/1000);
+  if(s<15) return "just now";
+  if(s<60) return s+"s ago";
+  var m=Math.round(s/60);
+  if(m<60) return m+"m ago";
+  return Math.round(m/60)+"h ago";
+}
+function pick(a,b){ if(!a) return b||null; if(!b) return a; return (b.at||0)>(a.at||0)? b:a; }
+function mergeState(remote,local){
+  if(!remote) return local;
+  if(!local) return remote;
+  var out={v:3,plan:{},checks:{},extras:{},custom:{},steps:{}};
+  out.servings=pick(remote.servings,local.servings)||{n:4,at:0};
+  DAYS.forEach(function(d){ out.plan[d]=pick((remote.plan||{})[d],(local.plan||{})[d])||{id:null,at:0}; });
+  ["checks","extras","custom","steps"].forEach(function(f){
+    var keys={};
+    Object.keys(remote[f]||{}).forEach(function(k){keys[k]=1;});
+    Object.keys(local[f]||{}).forEach(function(k){keys[k]=1;});
+    Object.keys(keys).forEach(function(k){ out[f][k]=pick((remote[f]||{})[k],(local[f]||{})[k]); });
+  });
+  return out;
+}
+
+/* library = generated dinners first, then the 50 built-ins */
+function library(){
+  var c=Object.keys(S.custom).map(function(k){return S.custom[k];})
+        .sort(function(a,b){return (b.at||0)-(a.at||0);});
+  return c.concat(SEED);
+}
+function byId(id){ var L=library(); for(var i=0;i<L.length;i++) if(L[i].id===id) return L[i]; return null; }
+function stepsFor(m){ if(!m) return null; if(m.steps&&m.steps.length) return m.steps;
+  return S.steps[m.id]? S.steps[m.id].s : null; }
+function scale(){ return (S.servings.n||4)/4; }
+function planned(){
+  var out=[];
+  DAYS.forEach(function(d){ var m=byId(S.plan[d]&&S.plan[d].id); if(m) out.push({day:d,meal:m}); });
+  return out;
+}
+
+/* ---------------------------- shopping list ------------------------- */
+function buildList(){
+  var bucket={};
+  DAYS.forEach(function(d){
+    var m=byId(S.plan[d]&&S.plan[d].id);
+    if(!m) return;
+    m.ingredients.forEach(function(ing){
+      var aisle=AISLES.indexOf(ing.aisle)>=0? ing.aisle:"Pantry";
+      var key=aisle+"|"+ing.item.toLowerCase()+"|"+ing.unit;
+      if(!bucket[key]) bucket[key]={key:key,aisle:aisle,item:ing.item,unit:ing.unit,qty:0};
+      bucket[key].qty+=(Number(ing.qty)||0)*scale();
+    });
+  });
+  Object.keys(S.extras).forEach(function(k){
+    var x=S.extras[k];
+    if(!x||x.removed) return;
+    bucket[k]={key:k,aisle:"Extras",item:x.item,unit:"",qty:0,custom:true};
+  });
+  var all=Object.keys(bucket).map(function(k){return bucket[k];});
+  var groups=AISLES.map(function(a){
+    return {aisle:a,items:all.filter(function(i){return i.aisle===a;})
+      .sort(function(x,y){return x.item.localeCompare(y.item);})};
+  }).filter(function(g){return g.items.length;});
+  var done=all.filter(function(i){return S.checks[i.key]&&S.checks[i.key].on;}).length;
+  return {groups:groups,total:all.length,done:done};
+}
+
+/* ------------------------------- storage ---------------------------- */
+function saveLocal(){
+  try{ localStorage.setItem(LS_STATE,JSON.stringify(S)); }catch(e){}
+}
+function loadLocal(){
+  try{
+    var raw=localStorage.getItem(LS_STATE);
+    if(raw) S=mergeState(JSON.parse(raw),blankState());
+  }catch(e){}
+  try{ endpoint=localStorage.getItem(LS_URL)||""; }catch(e){}
+}
+
+/* talks to the Apps Script web app. text/plain avoids a CORS preflight
+   that Apps Script cannot answer. */
+function callServer(payload){
+  return fetch(endpoint,{
+    method:"POST",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify(payload),
+    redirect:"follow"
+  }).then(function(r){
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.json();
+  }).then(function(j){
+    if(j&&j.error) throw new Error(j.error);
+    return j;
+  });
+}
+
+function sync(force){
+  saveLocal();
+  if(!endpoint){ syncState="off"; paint(); return Promise.resolve(); }
+  if(!force && Date.now()-lastRun<MIN_GAP){ return Promise.resolve(); }
+  if(pending){ return Promise.resolve(); }
+  pending=true; lastRun=Date.now(); syncState="syncing"; paint();
+  var pretty={week:planned().map(function(x){return [x.day,x.meal.name,x.meal.protein,x.meal.prepMin];}),
+              list:buildList().groups.map(function(g){
+                return [g.aisle,g.items.map(function(i){
+                  return i.item+(i.custom?"":" ("+fmtQty(i.qty)+" "+(i.unit==="each"?"":i.unit)+")")+
+                    ((S.checks[i.key]&&S.checks[i.key].on)?" ✓":"");
+                }).join(", ")];
+              })};
+  return callServer({action:"sync",state:S,pretty:pretty}).then(function(res){
+    S=mergeState(res.state,S);
+    saveLocal();
+    syncState="ok"; syncedAt=now(); warnMsg="";
+    pending=false; paint();
+  }).catch(function(e){
+    syncState="error";
+    warnMsg="Can't reach the household sheet ("+e.message+"). Everything is still saving on this phone and will go up when it reconnects.";
+    pending=false; paint();
+  });
+}
+
+/* --------------------------- stamped mutations ---------------------- */
+var flashTimer=null;
+function nextOpenDay(from){
+  var i=DAYS.indexOf(from);
+  for(var k=1;k<=7;k++){
+    var d=DAYS[(i+k)%7];
+    if(!(S.plan[d]&&S.plan[d].id)) return d;
+  }
+  return null;
+}
+function setDay(day,id){
+  var cur=S.plan[day]&&S.plan[day].id;
+  var removing=(cur===id);
+  S.plan[day]={id:removing? null:id,at:now()};
+  clearTimeout(flashTimer);
+  if(removing){
+    U.flash=null;
+  } else {
+    var next=nextOpenDay(day);
+    U.flash={mid:id, text: next
+      ? "On "+day+". Now filling "+next+" — keep going."
+      : "On "+day+". That's all seven nights."};
+    if(next) U.day=next;
+    flashTimer=setTimeout(function(){ U.flash=null; paint(); },3500);
+  }
+  touch();
+}
+function toggleCheck(key){
+  var cur=S.checks[key]&&S.checks[key].on;
+  S.checks[key]={on:!cur,at:now()};
+  touch();
+}
+function bumpServings(d){
+  S.servings={n:Math.min(10,Math.max(2,(S.servings.n||4)+d)),at:now()};
+  touch();
+}
+function fillWeek(){
+  var pool=library().slice().sort(function(){return Math.random()-0.5;});
+  DAYS.forEach(function(d,i){ S.plan[d]={id:pool[i%pool.length].id,at:now()}; });
+  touch();
+}
+function clearWeek(){ DAYS.forEach(function(d){ S.plan[d]={id:null,at:now()}; }); touch(); }
+function uncheckAll(){ Object.keys(S.checks).forEach(function(k){ S.checks[k]={on:false,at:now()}; }); touch(); }
+function addExtra(v){
+  v=(v||"").trim(); if(!v) return;
+  S.extras["Extras|"+v.toLowerCase()+"|"]={item:v,removed:false,at:now()};
+  touch();
+}
+function clearExtras(){
+  Object.keys(S.extras).forEach(function(k){ S.extras[k]={item:S.extras[k].item,removed:true,at:now()}; });
+  touch();
+}
+var pushTimer=null;
+function touch(){
+  saveLocal(); paint();
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(function(){ sync(true); },1200);
+}
+
+/* -------------------------------- render ---------------------------- */
+function paint(){
+  var L=buildList();
+  document.getElementById("sub").textContent=
+    "Household plan · "+planned().length+"/7 · "+(S.servings.n||4)+" servings";
+  var sy=document.getElementById("sync");
+  sy.setAttribute("data-s",syncState);
+  document.getElementById("syncTxt").textContent=
+    syncState==="syncing"?"Syncing":
+    syncState==="off"?"Not connected":
+    syncState==="error"?"Retry sync":
+    "Synced "+ago(syncedAt);
+  var w=document.getElementById("warn");
+  if(warnMsg){ w.classList.remove("hide"); w.innerHTML=esc(warnMsg)+'<button data-act="dismiss">Dismiss</button>'; }
+  else w.classList.add("hide");
+
+  document.getElementById("tabs").innerHTML=
+    [["dinners","Dinners"],["cook","Cook"],["shop","Shop"],["nutrition","Food"]].map(function(t){
+      var badge=(t[0]==="shop"&&L.total-L.done>0)?'<span class="badge">'+(L.total-L.done)+'</span>':'';
+      return '<button class="tab" data-act="tab" data-v="'+t[0]+'" data-on="'+(U.tab===t[0]?1:0)+'">'+
+             '<span>'+t[1]+'</span>'+badge+'</button>';
+    }).join("");
+
+  var v=document.getElementById("view");
+  var keepY=window.scrollY;
+  v.innerHTML= U.tab==="dinners"? viewDinners():
+               U.tab==="cook"? viewCook():
+               U.tab==="shop"? viewShop(L): viewFood();
+  if(U.jump){ U.jump=false; window.scrollTo(0,0); }
+  else { window.scrollTo(0,keepY); }
+  var q=document.getElementById("q");
+  if(q&&U.q){ q.value=U.q; }
+}
+
+function ticketHTML(m){
+  var onDay=null;
+  DAYS.forEach(function(d){ if(S.plan[d]&&S.plan[d].id===m.id) onDay=d; });
+  var open=U.open===m.id;
+  var ings=m.ingredients.map(function(i){
+    return '<div class="ing-r"><span>'+esc(i.item)+'</span><span class="ing-q">'+
+      fmtQty(i.qty*scale())+" "+(i.unit==="each"?"":esc(i.unit))+'</span></div>';
+  }).join("");
+  return '<article class="ticket">'+
+    '<div class="stub"><div class="oz">'+calPerOz(m)+'</div><div class="ozl">cal<br>per oz</div></div>'+
+    '<div class="body">'+
+      '<h3 class="name">'+esc(m.name)+'</h3>'+
+      (m.blurb?'<p class="blurb">'+esc(m.blurb)+'</p>':'')+
+      '<div class="tags">'+
+        (m.isNew?'<span class="tag" data-new="1">New</span>':'')+
+        '<span class="tag">'+m.prepMin+' min</span>'+
+        m.tags.map(function(t){return '<span class="tag">'+esc(t)+'</span>';}).join("")+
+      '</div>'+
+      '<div class="row">'+
+        '<button class="put" data-act="put" data-v="'+m.id+'" data-set="'+(onDay===U.day?1:0)+'">'+
+          (onDay===U.day? "On "+U.day+" — tap to remove" : "Put on "+U.day)+'</button>'+
+        '<button class="ghost" data-act="open" data-v="'+m.id+'">'+(open?"Hide":"Items")+'</button>'+
+      '</div>'+
+      (U.flash&&U.flash.mid===m.id? '<p class="flash">'+esc(U.flash.text)+'</p>':'')+
+      (onDay&&onDay!==U.day&&!(U.flash&&U.flash.mid===m.id)? '<p class="blurb">Already on '+onDay+' this week.</p>':'')+
+      (open? '<div class="ing">'+ings+'</div>':'')+
+    '</div></article>';
+}
+
+function viewDinners(){
+  var L=library();
+  var q=U.q.trim().toLowerCase();
+  var shown=L.filter(function(m){
+    if(U.filter==="New" && !m.isNew) return false;
+    if(U.filter==="Fast" && m.prepMin>30) return false;
+    if(PROTEINS.indexOf(U.filter)>=0 && m.protein!==U.filter) return false;
+    if(!q) return true;
+    return m.name.toLowerCase().indexOf(q)>=0 ||
+      (m.blurb||"").toLowerCase().indexOf(q)>=0 ||
+      m.ingredients.some(function(i){return i.item.toLowerCase().indexOf(q)>=0;});
+  });
+
+  var strip=DAYS.map(function(d){
+    var m=byId(S.plan[d]&&S.plan[d].id);
+    return '<button class="day" data-act="day" data-v="'+d+'" data-on="'+(U.day===d?1:0)+
+      '" data-today="'+(DAYS[(new Date().getDay()+6)%7]===d?1:0)+'">'+
+      '<div class="day-n">'+d+'</div>'+
+      (m? '<div class="day-m">'+esc(m.name)+'</div>' : '<div class="day-e">Open</div>')+
+      '</button>';
+  }).join("");
+
+  var newCount=Object.keys(S.custom).length;
+  var chips=["All","New","Fast"].concat(PROTEINS).map(function(f){
+    var label=f==="Fast"?"30 min or less":f==="New"?("New"+(newCount?" ("+newCount+")":"")):f;
+    return '<button class="chip" data-act="filter" data-v="'+esc(f)+'" data-on="'+(U.filter===f?1:0)+'">'+esc(label)+'</button>';
+  }).join("");
+
+  /* group by protein when nothing narrower is selected */
+  var listHTML;
+  if(!shown.length){
+    listHTML='<div class="empty"><div class="empty-t">Nothing matches that</div>'+
+      '<div class="empty-b">Clear the search, or generate a dinner built around it.</div></div>';
+  } else if(U.filter==="All" && !q){
+    var customs=shown.filter(function(m){return m.isNew;});
+    listHTML=(customs.length? '<div class="pgroup">Yours <span>'+customs.length+'</span></div>'+
+      customs.map(ticketHTML).join("") : "");
+    listHTML+=PROTEINS.map(function(p){
+      var group=shown.filter(function(m){return m.protein===p && !m.isNew;});
+      if(!group.length) return "";
+      return '<div class="pgroup">'+p+' <span>'+group.length+'</span></div>'+group.map(ticketHTML).join("");
+    }).join("");
+  } else {
+    listHTML=shown.map(ticketHTML).join("");
+  }
+
+  var genHTML = !U.gen
+    ? '<button class="go" data-act="gentoggle">Generate dinner ideas</button>'
+    : '<div class="gen">'+
+      '<div class="grid">'+
+        selHTML("protein","Protein",["Any","Chicken","Beef","Pork","Turkey","Fish","Beans","Eggs"])+
+        selHTML("method","Method",["Any","Sheet pan","Stovetop","Slow cooker","Oven bake","No cook"])+
+        selHTML("time","Ready in",["Any","20 minutes","30 minutes","45 minutes","Time to spare"])+
+        selHTML("texture","Texture",["Any","Soft and scoopable","Hand food","Saucy over rice","Crispy edges"])+
+      '</div>'+
+      '<label class="fl" for="g-notes" style="margin-top:9px">Anything else</label>'+
+      '<textarea id="g-notes" class="ta" placeholder="Skip mushrooms, use up a bag of carrots, needs to travel to grandma\'s…">'+esc(G.notes)+'</textarea>'+
+      '<button class="go" data-act="generate"'+(U.busy?" disabled":"")+'>'+
+        (U.busy?"Thinking up two dinners…":"Generate 2 dinners")+'</button>'+
+      (U.err? '<div class="err">'+esc(U.err)+'</div>':'')+
+      '</div>';
+
+  var moveHTML = !U.moveOpen
+    ? '<button class="ghost" style="width:100%" data-act="movetoggle">Connection &amp; plan transfer</button>'
+    : '<div class="gen">'+
+      '<label class="fl" for="ep">Household sheet address</label>'+
+      '<input class="input" id="ep" style="width:100%" placeholder="https://script.google.com/…/exec" value="'+esc(endpoint)+'">'+
+      '<button class="go" data-act="saveep">Save address</button>'+
+      '<p class="blurb">Paste the same address on both phones and you share one plan. Leave it blank and everything still works, saved on this device only.</p>'+
+      '<label class="fl" style="margin-top:12px" for="move-in">Or move a plan by hand</label>'+
+      '<textarea class="ta" readonly id="move-out" style="min-height:54px;font-size:11px">'+esc(JSON.stringify(S))+'</textarea>'+
+      '<button class="go" data-act="copyplan">Copy this plan</button>'+
+      '<textarea class="ta" id="move-in" style="margin-top:9px" placeholder="Paste a plan from the other device"></textarea>'+
+      '<button class="go" data-act="loadplan">Load that plan</button>'+
+      (U.msg? '<p class="blurb">'+esc(U.msg)+'</p>':'')+
+      '<button class="ghost" style="width:100%;margin-top:9px" data-act="movetoggle">Close</button>'+
+      '</div>';
+
+  return '<div class="lab">Pick a day, then pick a dinner</div>'+
+    '<div class="strip">'+strip+'</div>'+
+    '<div class="row"><button class="ghost" data-act="fill">Fill the week for me</button>'+
+    '<button class="ghost" data-act="clearweek">Clear week</button></div>'+
+    '<div class="lab">Make new dinners</div>'+genHTML+
+    '<div class="lab">'+L.length+' dinners</div>'+
+    '<div class="find"><input class="input" id="q" data-act="q" placeholder="Search a name or an ingredient" value="'+esc(U.q)+'"></div>'+
+    '<div class="chips">'+chips+'</div>'+
+    listHTML+
+    '<div class="lab">Sharing</div>'+moveHTML;
+}
+function selHTML(k,label,opts){
+  return '<div><label class="fl" for="g-'+k+'">'+label+'</label>'+
+    '<select class="sel" id="g-'+k+'" data-act="gen" data-v="'+k+'">'+
+    opts.map(function(o){return '<option'+(G[k]===o?" selected":"")+'>'+esc(o)+'</option>';}).join("")+
+    '</select></div>';
+}
+
+function viewCook(){
+  var meal=byId(U.cookId);
+  if(!meal){
+    var list = U.cookScope==="week"? planned()
+      : library().map(function(m){
+          var d=""; DAYS.forEach(function(x){ if(S.plan[x]&&S.plan[x].id===m.id) d=x; });
+          return {day:d,meal:m};
+        });
+    var chips=[["week","This week"],["all","All 50 dinners"]].map(function(c){
+      return '<button class="chip" data-act="scope" data-v="'+c[0]+'" data-on="'+(U.cookScope===c[0]?1:0)+'">'+c[1]+'</button>';
+    }).join("");
+    if(!list.length){
+      return '<div class="chips">'+chips+'</div>'+
+        '<div class="empty"><div class="empty-t">Nothing on the calendar</div>'+
+        '<div class="empty-b">Plan a dinner and its steps show up here, or switch to all dinners to cook something off-plan.</div></div>';
+    }
+    return '<div class="chips">'+chips+'</div><div class="lab">Tap a dinner to cook it</div>'+
+      list.map(function(x){
+        return '<button class="pick" data-act="cook" data-v="'+x.meal.id+'">'+
+          '<span class="pick-d">'+(x.day||"—")+'</span>'+
+          '<span class="pick-n">'+esc(x.meal.name)+'</span>'+
+          '<span class="pick-t">'+x.meal.prepMin+'m</span></button>';
+      }).join("");
+  }
+
+  var steps=stepsFor(meal);
+  var ings=meal.ingredients.map(function(i){
+    return '<div class="ing-r" style="font-size:14.5px;padding:6px 0;border-bottom:1px solid var(--rule)">'+
+      '<span>'+esc(i.item)+'</span><span class="ing-q">'+fmtQty(i.qty*scale())+" "+
+      (i.unit==="each"?"":esc(i.unit))+'</span></div>';
+  }).join("");
+  var head='<button class="ghost" data-act="uncook">← All dinners</button>'+
+    '<div class="cookhead" style="margin-top:12px"><div class="name">'+esc(meal.name)+'</div>'+
+    '<div class="cookmeta">'+meal.prepMin+' min · '+(S.servings.n||4)+' servings · '+
+    meal.calPerServing+' cal each · '+calPerOz(meal)+' cal/oz</div></div>'+
+    '<div class="lab">What you need</div>'+ings;
+
+  if(!steps){
+    return head+'<div class="lab">Steps</div>'+
+      '<div class="empty"><div class="empty-t">No steps written yet</div>'+
+      '<div class="empty-b">This one came from the generator. Write the steps once and they save for both of you.</div></div>'+
+      '<button class="go" data-act="writesteps" data-v="'+meal.id+'"'+(U.busy?" disabled":"")+'>'+
+      (U.busy?"Writing the steps…":"Write the steps")+'</button>'+
+      (U.err?'<div class="err">'+esc(U.err)+'</div>':'');
+  }
+  var done=0; Object.keys(U.ticks).forEach(function(k){ if(U.ticks[k]) done++; });
+  return head+
+    '<div class="prog"><span>'+done+' of '+steps.length+' done</span>'+
+    '<button class="ghost" style="min-height:34px" data-act="resetsteps">Start over</button></div>'+
+    steps.map(function(s,i){
+      return '<button class="step" data-act="tick" data-v="'+i+'" data-done="'+(U.ticks[i]?1:0)+'">'+
+        '<span class="step-n">'+(i+1)+'</span><span class="step-t">'+esc(s)+'</span></button>';
+    }).join("")+
+    '<p class="note">Tap a step to cross it off. Crossings-off stay on this phone, so you two can cook the same dish on different nights.</p>';
+}
+
+function viewShop(L){
+  var head='<div class="lab">Servings per dinner</div>'+
+    '<div class="row"><button class="ghost" data-act="serv" data-v="-1">−</button>'+
+    '<div style="flex:1;text-align:center;font-family:\'DM Mono\',monospace;font-size:18px">'+(S.servings.n||4)+'</div>'+
+    '<button class="ghost" data-act="serv" data-v="1">+</button></div>';
+  var body;
+  if(!L.total){
+    body='<div class="empty" style="margin-top:22px"><div class="empty-t">The list fills itself</div>'+
+      '<div class="empty-b">Put a few dinners on the week and every ingredient lands here, grouped by aisle.</div></div>';
+  } else {
+    body='<div class="lab">'+L.done+' of '+L.total+' in the cart</div>'+
+      L.groups.map(function(g){
+        var got=g.items.filter(function(i){return S.checks[i.key]&&S.checks[i.key].on;}).length;
+        return '<section><div class="aisle"><span>'+esc(g.aisle)+'</span>'+
+          '<span class="cnt">'+got+'/'+g.items.length+'</span></div>'+
+          g.items.map(function(i){
+            var on=S.checks[i.key]&&S.checks[i.key].on;
+            return '<button class="item" data-act="check" data-v="'+esc(i.key)+'" data-done="'+(on?1:0)+'">'+
+              '<span class="box">✓</span><span class="it-n">'+esc(i.item)+'</span>'+
+              '<span class="it-q">'+(i.custom?"":fmtQty(i.qty)+" "+(i.unit==="each"?"":esc(i.unit)))+'</span></button>';
+          }).join("")+'</section>';
+      }).join("");
+  }
+  return head+body+
+    '<div class="lab">Add something else</div>'+
+    '<div class="find"><input class="input" id="extra" placeholder="Paper towels, milk, birthday candles…">'+
+    '<button class="ghost" data-act="addextra">Add</button></div>'+
+    '<div class="row"><button class="ghost" data-act="uncheck">Uncheck all</button>'+
+    '<button class="ghost" data-act="clearextras">Clear extras</button></div>'+
+    '<p class="note">'+(endpoint
+      ? "Checkmarks are shared. If one of you is in the store, the other sees items get crossed off within a minute."
+      : "Not connected to a household sheet, so these checkmarks stay on this phone.")+'</p>';
+}
+
+function viewFood(){
+  var P=planned();
+  if(!P.length){
+    return '<div class="empty" style="margin-top:22px"><div class="empty-t">Nothing to measure yet</div>'+
+      '<div class="empty-b">Plan a dinner and its calories, macros, and calories per ounce show up here.</div></div>';
+  }
+  var avg=function(f){ var t=0; P.forEach(function(x){t+=f(x.meal);}); return Math.round(t/P.length); };
+  return '<div class="lab">This week, per serving</div>'+
+    '<div class="sum">'+
+      '<div><div class="big">'+avg(function(m){return m.calPerServing;})+'</div><div class="ml">avg cal</div></div>'+
+      '<div><div class="big">'+avg(calPerOz)+'</div><div class="ml">avg cal/oz</div></div>'+
+      '<div><div class="big">'+avg(function(m){return m.p;})+'g</div><div class="ml">avg protein</div></div>'+
+    '</div>'+
+    '<div class="lab">Dinner by dinner</div>'+
+    P.map(function(x){
+      var m=x.meal;
+      return '<div class="nrow"><div class="nhead"><div>'+
+        '<div class="ml">'+x.day+' · '+esc(m.protein)+'</div>'+
+        '<div class="name" style="font-size:15.5px;margin-top:3px">'+esc(m.name)+'</div></div>'+
+        '<div style="text-align:right;flex:0 0 auto"><div class="big" style="font-size:19px">'+calPerOz(m)+'</div>'+
+        '<div class="ml">cal/oz</div></div></div>'+
+        '<div class="macro">'+
+          '<div><div class="mv">'+m.calPerServing+'</div><div class="ml">cal / serving</div></div>'+
+          '<div><div class="mv">'+m.ozPerServing+' oz</div><div class="ml">serving size</div></div>'+
+          '<div><div class="mv">'+m.p+'g</div><div class="ml">protein</div></div>'+
+          '<div><div class="mv">'+m.c+'g</div><div class="ml">carbs</div></div>'+
+          '<div><div class="mv">'+m.f+'g</div><div class="ml">fat</div></div>'+
+          '<div><div class="mv">'+Math.round(calPerOz(m)*4)+'</div><div class="ml">cal in 4 oz</div></div>'+
+        '</div></div>';
+    }).join("")+
+    '<p class="note">These are estimates from typical ingredient amounts, not lab values — useful for comparing '+
+    'dinners to each other, not for anything that needs precision. The 4 oz column is there because that\'s a '+
+    'common toddler-sized scoop; portions vary a lot by kid and by day.</p>';
+}
+
+/* ------------------------------ generator --------------------------- */
+var G={protein:"Any",method:"Any",time:"Any",texture:"Any",notes:""};
+
+function askClaude(prompt){
+  if(!endpoint) return Promise.reject(new Error("no household sheet connected"));
+  return callServer({action:"ai",prompt:prompt}).then(function(r){
+    return String(r.text||"").replace(/```json/gi,"").replace(/```/g,"").trim();
+  });
+}
+
+function generate(){
+  U.busy=true; U.err=""; paint();
+  var existing=library().map(function(m){return m.name;}).join("; ");
+  var prompt="You suggest gluten-free, toddler-friendly family dinners.\n"+
+"Return ONLY a JSON array of exactly 2 objects. No markdown fences, no prose.\n\n"+
+'Schema: {"name": string (max 6 words), "protein": one of "Chicken","Turkey","Beef","Pork","Fish & Seafood","Meatless","Eggs", '+
+'"blurb": string (max 14 words, concrete), "prepMin": number, "tags": array of 1-2 short strings, '+
+'"ozPerServing": number 8-14, "calPerServing": number, "p": grams protein, "c": grams carbs, "f": grams fat, '+
+'"ingredients": array of 6-8 objects each {"item": string, "qty": number for 4 servings, "unit": one of '+
+'"lb","oz","cup","tbsp","tsp","clove","can","each","bunch", "aisle": one of "Produce","Meat & Seafood",'+
+'"Dairy & Eggs","Bakery","Frozen","Pantry"}}\n\n'+
+"Rules: every ingredient naturally gluten-free or labeled gluten-free (no wheat flour, no regular soy sauce, "+
+"no regular pasta or bread). Mild flavors, soft or easily-cut textures, nothing spicy. This family does not eat: "+
+"soups or brothy bowls, quesadillas, lentils, pork chops, or ham. Macros should roughly match the calories.\n"+
+"Preferences — protein: "+G.protein+"; method: "+G.method+"; weeknight time: "+G.time+"; texture: "+G.texture+"."+
+(G.notes.trim()? "\nNotes from the family: "+G.notes.trim() : "")+
+"\nDo not repeat or lightly rename any of these: "+existing;
+
+  askClaude(prompt).then(function(clean){
+    var arr=JSON.parse(clean.slice(clean.indexOf("["),clean.lastIndexOf("]")+1));
+    var fresh=arr.filter(function(m){return m&&m.name&&m.ingredients&&m.ingredients.length;})
+      .map(function(m){
+        return {id:uid(),name:String(m.name),
+          protein:PROTEINS.indexOf(m.protein)>=0? m.protein:"Meatless",
+          blurb:String(m.blurb||""),prepMin:Number(m.prepMin)||35,servings:4,
+          ozPerServing:Number(m.ozPerServing)||11,calPerServing:Number(m.calPerServing)||500,
+          p:Number(m.p)||0,c:Number(m.c)||0,f:Number(m.f)||0,
+          tags:(m.tags||[]).slice(0,2).map(String),isNew:true,at:now(),steps:null,
+          ingredients:m.ingredients.map(function(i){
+            return {item:String(i.item||"Ingredient"),qty:Number(i.qty)||1,unit:String(i.unit||"each"),
+              aisle:AISLES.indexOf(i.aisle)>=0? i.aisle:"Pantry"};
+          })};
+      });
+    if(!fresh.length) throw new Error("empty");
+    fresh.forEach(function(f){ S.custom[f.id]=f; });
+    U.busy=false; U.filter="New"; U.q=""; touch();
+  }).catch(function(e){
+    U.busy=false;
+    U.err= endpoint? "That batch didn't come back clean. Tap generate again — it usually works on the second try."
+      : "Connect a household sheet first (down in Sharing). The generator runs through it.";
+    paint();
+  });
+}
+
+function writeSteps(meal){
+  U.busy=true; U.err=""; paint();
+  var ings=meal.ingredients.map(function(i){return fmtQty(i.qty)+" "+i.unit+" "+i.item;}).join(", ");
+  var prompt='Write cooking steps for this gluten-free family dinner: "'+meal.name+'" ('+meal.blurb+
+    '). Serves 4. Ingredients: '+ings+".\n\n"+
+    "Return ONLY a JSON array of 5 to 7 strings. No markdown fences, no prose, no numbering inside the strings.\n"+
+    "Each string is one step, 1-2 sentences, with real oven temperatures in °F, pan sizes, and times. Include the "+
+    "one piece of technique that decides whether the dish works. The final step must say how to serve or cut a "+
+    "toddler's portion safely.";
+  askClaude(prompt).then(function(clean){
+    var arr=JSON.parse(clean.slice(clean.indexOf("["),clean.lastIndexOf("]")+1));
+    var steps=arr.filter(function(s){return typeof s==="string"&&s.trim();}).map(String);
+    if(!steps.length) throw new Error("empty");
+    S.steps[meal.id]={s:steps,at:now()};
+    U.busy=false; touch();
+  }).catch(function(e){
+    U.busy=false;
+    U.err= endpoint? "Couldn't write those steps. Try once more."
+      : "Connect a household sheet first (down in Sharing). The generator runs through it.";
+    paint();
+  });
+}
+
+/* ------------------------------- actions ---------------------------- */
+document.addEventListener("click",function(ev){
+  var el=ev.target.closest("[data-act]");
+  if(!el) return;
+  var a=el.getAttribute("data-act"), v=el.getAttribute("data-v");
+  if(a==="tab"){ U.tab=v; if(v!=="cook") U.cookId=null; U.jump=true; paint(); }
+  else if(a==="day"){ U.day=v; paint(); }
+  else if(a==="put"){ setDay(U.day,v); }
+  else if(a==="open"){ U.open=U.open===v? null:v; paint(); }
+  else if(a==="filter"){ U.filter=v; paint(); }
+  else if(a==="fill"){ fillWeek(); }
+  else if(a==="clearweek"){ clearWeek(); }
+  else if(a==="gentoggle"){ U.gen=!U.gen; paint(); }
+  else if(a==="generate"){ var n=document.getElementById("g-notes"); if(n) G.notes=n.value; generate(); }
+  else if(a==="movetoggle"){ U.moveOpen=!U.moveOpen; U.msg=""; paint(); }
+  else if(a==="saveep"){
+    endpoint=(document.getElementById("ep").value||"").trim();
+    try{ localStorage.setItem(LS_URL,endpoint); }catch(e){}
+    U.msg= endpoint? "Saved. Syncing now…":"Cleared. Saving to this device only.";
+    syncState= endpoint?"syncing":"off"; paint(); sync(true);
+  }
+  else if(a==="copyplan"){
+    var out=document.getElementById("move-out");
+    out.select();
+    if(navigator.clipboard){ navigator.clipboard.writeText(out.value)
+      .then(function(){U.msg="Copied. Paste it on the other device.";paint();})
+      .catch(function(){U.msg="Select the text above and copy it by hand.";paint();}); }
+    else { U.msg="Select the text above and copy it by hand."; paint(); }
+  }
+  else if(a==="loadplan"){
+    try{
+      var incoming=JSON.parse((document.getElementById("move-in").value||"").trim());
+      if(!incoming||!incoming.plan) throw new Error("shape");
+      S=mergeState(incoming,S);
+      U.msg="Loaded. Anything newer on this device was kept."; touch();
+    }catch(e){ U.msg="That doesn't look like a plan. Copy the whole thing, including the braces."; paint(); }
+  }
+  else if(a==="cook"){ U.cookId=v; U.ticks={}; U.jump=true; paint(); }
+  else if(a==="uncook"){ U.cookId=null; U.jump=true; paint(); }
+  else if(a==="scope"){ U.cookScope=v; paint(); }
+  else if(a==="tick"){ U.ticks[v]=!U.ticks[v]; paint(); }
+  else if(a==="resetsteps"){ U.ticks={}; paint(); }
+  else if(a==="writesteps"){ writeSteps(byId(v)); }
+  else if(a==="serv"){ bumpServings(Number(v)); }
+  else if(a==="check"){ toggleCheck(v); }
+  else if(a==="addextra"){ var i=document.getElementById("extra"); addExtra(i.value); i.value=""; }
+  else if(a==="uncheck"){ uncheckAll(); }
+  else if(a==="clearextras"){ clearExtras(); }
+  else if(a==="dismiss"){ warnMsg=""; paint(); }
+  else if(a==="sync"){ sync(true); }
+});
+
+document.addEventListener("input",function(ev){
+  var el=ev.target;
+  if(el.id==="q"){ U.q=el.value; var pos=el.selectionStart; paint();
+    var q2=document.getElementById("q"); if(q2){ q2.focus(); q2.setSelectionRange(pos,pos); } }
+});
+document.addEventListener("change",function(ev){
+  var el=ev.target.closest('[data-act="gen"]');
+  if(el){ G[el.getAttribute("data-v")]=el.value; }
+});
+document.addEventListener("keydown",function(ev){
+  if(ev.key==="Enter"&&ev.target.id==="extra"){ addExtra(ev.target.value); ev.target.value=""; }
+});
+document.getElementById("sync").setAttribute("data-act","sync");
+
+/* --------------------------------- boot ----------------------------- */
+loadLocal();
+paint();
+sync(true);
+setInterval(function(){ if(!document.hidden) sync(false); },POLL_MS);
+document.addEventListener("visibilitychange",function(){ if(!document.hidden) sync(false); });
+setInterval(paint,30000);
+</script>
+</body>
+</html>
